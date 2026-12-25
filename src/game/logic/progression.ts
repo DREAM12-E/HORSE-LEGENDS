@@ -198,7 +198,7 @@ export const PITY = { legendaire: 50, mythique: 180 } as const;
 /** `luck` multiplie les chances de certaines raretés (portails des mondes mythiques). */
 export function rollRarity(random: () => number, min: Rarity = "commun", luck: Partial<Record<Rarity, number>> = {}): Rarity {
   const rate = (r: Rarity) => RARITY[r].rate * (luck[r] ?? 1);
-  const order: Rarity[] = ["secret", "mythique", "legendaire", "epique", "rare", "commun"];
+  const order: Rarity[] = ["xmas", "secret", "mythique", "legendaire", "epique", "rare", "commun"];
   const allowed = order.slice(0, order.indexOf(min) + 1);
   const total = allowed.reduce((s, r) => s + rate(r), 0);
   let roll = random() * total;

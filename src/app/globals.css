@@ -134,6 +134,7 @@ button:disabled {
   .frame-legendaire { border-image-source: url("/ui/card-legendaire.png"); }
   .frame-mythique { border-image-source: url("/ui/card-mythique.png"); }
   .frame-secret { border-image-source: url("/ui/card-secret.png"); }
+  .frame-xmas { border-image-source: url("/ui/card-mythique.png"); }
 
   .btn {
     position: relative;

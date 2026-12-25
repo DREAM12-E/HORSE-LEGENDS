@@ -73,7 +73,7 @@ function Detail({ id }: { id: string }) {
           <RarityTag rarity={def.rarity} />
         </div>
         <p className="text-mist">
-          {def.rarity === "secret" ? "Aucun éleveur n'a jamais décrit cette créature. On murmure qu'elle répond parfois à l'appel d'un portail, une fois sur mille." : <>Des traces de sabots inconnues ont été relevées. Ce cheval apparaît plus souvent dans le portail de la région <b className="text-cream">{region?.name}</b>.</>}
+          {def.rarity === "xmas" ? "Créature exclusive de la classe XMAS : elle ne répond à aucun portail classique et n'apparaît qu'aux nuits du Grand Hiver festif." : def.rarity === "secret" ? "Aucun éleveur n'a jamais décrit cette créature. On murmure qu'elle répond parfois à l'appel d'un portail, une fois sur mille." : <>Des traces de sabots inconnues ont été relevées. Ce cheval apparaît plus souvent dans le portail de la région <b className="text-cream">{region?.name}</b>.</>}
         </p>
         <Button tone="gold" icon="portal" onClick={() => go("invocation", region?.key)}>Tenter de l&apos;invoquer</Button>
       </div>

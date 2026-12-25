@@ -21,7 +21,7 @@ const R_IN = 57;
 /** Hauteur du sol pendant une révélation : laisse la place au nom du cheval. */
 const FEET = 404;
 const RAINBOW: readonly Rgb[] = [[255, 110, 110], [255, 190, 90], [250, 250, 130], [120, 250, 170], [110, 210, 255], [160, 140, 255], [255, 140, 230]];
-const PRELUDE: Record<Rarity, number> = { commun: 0.55, rare: 0.55, epique: 0.75, legendaire: 1.7, mythique: 2.3, secret: 3.7 };
+const PRELUDE: Record<Rarity, number> = { commun: 0.55, rare: 0.55, epique: 0.75, legendaire: 1.7, mythique: 2.3, secret: 3.7, xmas: 4.2 };
 
 /** Constellation du premier cheval, tracée étoile après étoile pour les Secrets. */
 const STARS: readonly (readonly [number, number])[] = [[186, 78], [177, 42], [161, 24], [148, 38], [127, 56], [107, 76], [85, 78], [62, 71], [46, 80], [27, 106], [18, 158], [60, 112], [41, 142], [42, 186], [74, 116], [64, 143], [76, 181], [96, 127], [121, 124], [121, 151], [125, 188], [139, 124], [136, 150], [141, 184], [151, 100], [152, 68], [170, 76]];
@@ -261,7 +261,7 @@ export class SummonScene {
       const at = 0.9 + this.step * 0.46;
       if (this.step < top && this.t > at) {
         this.step += 1;
-        const c = RARITY[(["commun", "rare", "epique", "legendaire", "mythique", "secret"] as const)[this.step]].rgb;
+        const c = RARITY[(["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"] as const)[this.step]].rgb;
         this.goal = c;
         fx.ring(480, 224, 60, 520, c, { width: 9, flat: 1, dur: 0.6, back: false });
         fx.shake = 5 + this.step * 3;
@@ -500,7 +500,7 @@ export class SummonScene {
     }
 
     // Révélation.
-    const colors: readonly Rgb[] = r.rarity === "secret" ? RAINBOW : r.rarity === "mythique" ? [col, [170, 60, 255]] : [col];
+    const colors: readonly Rgb[] = r.rarity === "secret" || r.rarity === "xmas" ? RAINBOW : r.rarity === "mythique" ? [col, [170, 60, 255]] : [col];
     const z = grand ? 620 : 440;
     c.save();
     c.globalCompositeOperation = "lighter";

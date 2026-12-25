@@ -106,3 +106,38 @@ export function HorseAura({
     </span>
   );
 }
+
+/** Décorations de Noël des pages des créatures XMAS : guirlande lumineuse en haut et chute de neige. */
+export function XmasDecor({ className }: { className?: string }) {
+  const bulbs = useMemo(() => {
+    const rnd = seeded(20241225);
+    const colors = ["#ff4455", "#ffd166", "#5dfbe0", "#ff8f5a", "#b79bff"];
+    return {
+      bulbs: Array.from({ length: 16 }, (_, i) => {
+        const x = (i / 15) * 96 + 2;
+        const sag = Math.sin(((x % 48) / 48) * Math.PI) * 13;
+        return { x, top: 3 + sag, color: colors[i % colors.length], delay: -rnd() * 2 };
+      }),
+      snow: Array.from({ length: 20 }, () => ({ left: rnd() * 98, size: 2.5 + rnd() * 3, duration: 3.4 + rnd() * 3.4, delay: -rnd() * 5, drift: Math.round((rnd() - 0.5) * 30) })),
+    };
+  }, []);
+  return (
+    <span aria-hidden className={cx("pointer-events-none absolute overflow-visible", className)}>
+      <span className="absolute inset-x-0 top-0 h-1 rounded bg-[#14532d]" />
+      {bulbs.bulbs.map((b, i) => (
+        <span
+          key={i}
+          className="aura-particle-twinkle absolute h-[7px] w-[7px] rounded-full"
+          style={{ left: `${b.x}%`, top: b.top, background: b.color, boxShadow: `0 0 9px ${b.color}`, animationDuration: `${1.4 + (i % 3) * 0.5}s`, animationDelay: `${b.delay}s` }}
+        />
+      ))}
+      {bulbs.snow.map((f, i) => (
+        <span
+          key={`s${i}`}
+          className="aura-particle-fall absolute rounded-full bg-white"
+          style={{ left: `${f.left}%`, top: -4, width: f.size, height: f.size, boxShadow: "0 0 4px #ffffffcc", animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s`, ["--aura-drift" as string]: `${f.drift}px` } as CSSProperties}
+        />
+      ))}
+    </span>
+  );
+}

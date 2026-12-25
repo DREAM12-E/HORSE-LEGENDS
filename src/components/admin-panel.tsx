@@ -620,32 +620,37 @@ function CatalogueTab({ code, selected, onSelect }: { code: string; selected: st
   const p = useGame((s) => s.player)!;
   const act = useGame((s) => s.act);
   const [search, setSearch] = useState("");
-  const christophe = HORSES.find((h) => h.key === "christophe");
+  const specials = HORSES.filter((h) => h.key === "christophe" || h.key === "reindeer");
   const list = HORSES.filter((h) => h.name.toLowerCase().includes(search.trim().toLowerCase()));
   const def = HORSES.find((h) => h.key === selected) ?? HORSES[0];
-  const christopheOwned = p.horses.some((h) => h.key === "christophe");
   return (
     <div className="grid gap-3">
-      {christophe && (
-        <div className="frame-sm frame-gold relative flex flex-wrap items-center gap-3 overflow-hidden p-2">
-          <HorseAura def={christophe} stage={2} className="inset-0" />
-          <span className="relative shrink-0">
-            <Portrait id="christophe" stage={2} size={64} className="block" />
-          </span>
-          <span className="relative min-w-0 flex-1 leading-tight">
-            <HorseName def={christophe} className="pixel block text-2xl font-bold" />
-            <span className="block text-xs text-mist">Cheval spécial · Secret · Givre · Esprit du Grand Hiver Festif</span>
-          </span>
-          <span className="relative flex shrink-0 gap-2">
-            <Button size="sm" tone="dark" onClick={() => onSelect("christophe")}>
-              Personnaliser
-            </Button>
-            <Button size="sm" tone="gold" onClick={() => void act("adminGrantHorse", { code, horse: "christophe" }).then((r) => r && audio.play("epic"))}>
-              {christopheOwned ? "Doublon +1" : "Ajouter à l'écurie"}
-            </Button>
-          </span>
-        </div>
-      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {specials.map((sp) => {
+          const ownedSp = p.horses.some((o) => o.key === sp.key);
+          const sub = sp.key === "reindeer" ? "Renne exclusif · XMAS · Feu · Guide Écarlate du Grand Hiver" : "Cheval spécial · XMAS · Givre · Esprit du Grand Hiver Festif";
+          return (
+            <div key={sp.key} className="frame-sm frame-gold relative flex flex-wrap items-center gap-3 overflow-hidden p-2">
+              <HorseAura def={sp} stage={2} className="inset-0" />
+              <span className="relative shrink-0">
+                <Portrait id={sp.key} stage={2} size={64} className="block" />
+              </span>
+              <span className="relative min-w-0 flex-1 leading-tight">
+                <HorseName def={sp} className="pixel block text-2xl font-bold" />
+                <span className="block text-xs text-mist">{sub}</span>
+              </span>
+              <span className="relative flex shrink-0 gap-2">
+                <Button size="sm" tone="dark" onClick={() => onSelect(sp.key)}>
+                  Personnaliser
+                </Button>
+                <Button size="sm" tone="gold" onClick={() => void act("adminGrantHorse", { code, horse: sp.key }).then((r) => r && audio.play("epic"))}>
+                  {ownedSp ? "Doublon +1" : "Ajouter à l'écurie"}
+                </Button>
+              </span>
+            </div>
+          );
+        })}
+      </div>
       <div className="grid gap-3 lg:grid-cols-[300px_1fr]">
         <div className="grid content-start gap-2">
           <TextField label="Rechercher un cheval" value={search} onChange={setSearch} placeholder="Nom…" />
