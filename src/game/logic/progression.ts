@@ -45,6 +45,12 @@ export const SKILL_MAX = 10;
 
 export const levelCap = (stage: number): number => LEVEL_CAPS[Math.min(2, stage)];
 
+/** Niveau maximal d'un cheval (palier de la 3e étape). */
+export const MAX_LEVEL = LEVEL_CAPS[2];
+
+/** Un cheval au niveau max débloque son titre pour l'éleveur. */
+export const isMaxLevel = (h: OwnedHorse): boolean => h.level >= MAX_LEVEL;
+
 /** Expérience nécessaire pour passer du niveau `level` au suivant. */
 export const xpToNext = (level: number): number => Math.round(24 * level ** 1.45);
 /** Coût en pièces d'un point d'expérience à l'entraînement. */

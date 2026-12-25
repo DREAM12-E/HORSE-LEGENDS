@@ -340,6 +340,9 @@ const num = (v: unknown, min: number, max: number, fallback: number): number => 
  * Retourne `null` si l'entrée est inexploitable. Le modèle (compétence, passif,
  * planche) est repris du cheval de référence `spriteKey` quand il manque.
  */
+/** Titre déblocable d'un cheval : sa forme ultime, portée par l'éleveur quand il atteint le niveau max. */
+export const horseTitle = (def: HorseDef): string => def.forms[def.forms.length - 1] ?? def.name;
+
 export function sanitizeHorseDef(raw: unknown): HorseDef | null {
   if (!raw || typeof raw !== "object") return null;
   const d = raw as Partial<HorseDef>;

@@ -59,6 +59,10 @@ export interface PlayerSnapshot {
   customHorses: HorseDef[];
   /** Chevaux masqués du jeu par le panel administrateur. */
   disabledHorses: string[];
+  /** Cheval choisi comme photo de profil (repli : premier cheval de l'équipe). */
+  avatarKey: string;
+  /** Cheval dont le titre est porté par l'éleveur (niveau max atteint), sinon null. */
+  titleKey: string | null;
 }
 
 export type GrantedReward =
