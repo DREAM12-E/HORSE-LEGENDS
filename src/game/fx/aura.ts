@@ -42,7 +42,7 @@ const KIND_BY_ELEMENT: Record<HorseDef["element"], AuraKind> = {
 
 /** Signature d'aura d'un cheval, stable d'une visite à l'autre. */
 export function auraFor(def: HorseDef, stage = 0): AuraSpec {
-  const festive = def.nameTheme === "xmas";
+  const festive = def.nameTheme === "xmas" || def.rarity === "xmas";
   const g = ELEMENT[def.element];
   const seed = hashKey(def.key);
   const rarityBoost = rarityIndex(def.rarity as Rarity);

@@ -12,7 +12,7 @@ import { horsePower, type OwnedHorse } from "@/game/logic/progression";
 import { useGame } from "@/game/store";
 import type { AnimName } from "@/game/sprites/bank";
 import { Portrait, Sprite } from "./sprites";
-import { HorseAura } from "./horse-aura";
+import { HorseAura, XmasDecor } from "./horse-aura";
 import { HorseName } from "./horse-name";
 import { Bar, Button, Icon, Stars, cx, nf } from "./ui/kit";
 
@@ -25,7 +25,7 @@ export const regionOf = (key: string) => REGIONS.find((r) => r.horses.includes(k
 /** Carte de collection ; en silhouette tant que le cheval n'est pas découvert. */
 export function HorseCard({ def, owned, selected, inTeam, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; onClick: () => void }) {
   const r = RARITY[def.rarity];
-  const rare = ["legendaire", "mythique", "secret"].includes(def.rarity);
+  const rare = ["legendaire", "mythique", "secret", "xmas"].includes(def.rarity);
   return (
     <button
       type="button"
@@ -68,6 +68,7 @@ export function HorseStage({ def, stage = 0, silhouette, height = 380, controls 
       <span className="rays a-spin absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ ["--ray" as string]: r.color, translate: "-50% -50%" }} />
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0722cc] to-transparent" />
       <span className="absolute bottom-4 left-1/2 h-9 w-72 -translate-x-1/2 rounded-[50%]" style={{ background: `radial-gradient(ellipse, ${ELEMENT[def.element].color}aa, transparent 70%)` }} />
+      {!silhouette && def.rarity === "xmas" && <XmasDecor className="inset-x-0 top-0 h-16" />}
       {!silhouette && <HorseAura def={def} stage={stage} className="inset-x-[16%] bottom-2 top-[16%] sm:inset-x-[22%]" />}
       <Sprite id={def.key} stage={stage} anim={play.anim} nonce={play.nonce} box="wide" scale={2} silhouette={silhouette ? "#07030f" : undefined} onEnd={() => setPlay((s) => ({ anim: "idle", nonce: s.nonce + 1 }))} className="absolute bottom-3 left-1/2 max-w-none origin-bottom -translate-x-[47%] tall:scale-[0.78] short:scale-[0.72]" />
       {children}

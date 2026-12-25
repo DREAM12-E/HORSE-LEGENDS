@@ -80,7 +80,7 @@ export function synergyStates(team: readonly (string | null)[], collection: numb
   });
 }
 
-const RARITY_BY_INDEX: readonly Rarity[] = ["commun", "rare", "epique", "legendaire", "mythique", "secret"];
+const RARITY_BY_INDEX: readonly Rarity[] = ["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"];
 const tierRarity = (avg: number): Rarity => RARITY_BY_INDEX[Math.max(0, Math.min(5, Math.round(avg)))];
 
 export interface SynergyBonus {

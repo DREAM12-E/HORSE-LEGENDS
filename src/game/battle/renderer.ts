@@ -243,7 +243,7 @@ export class BattleRenderer {
           const s = this.spot(u);
           this.float(s.x, s.y - s.h - 14, e.skill.name, ELEMENT[u.spec.element].color, 24);
         }
-        const grand = u.spec.boss || (u.spec.side === 0 && ["legendaire", "mythique", "secret"].includes(HORSE[u.spec.key]?.rarity));
+        const grand = u.spec.boss || (u.spec.side === 0 && ["legendaire", "mythique", "secret", "xmas"].includes(HORSE[u.spec.key]?.rarity));
         if (grand) {
           audio.play("neigh");
           this.focus(u.x + (u.spec.side === 0 ? 70 : -70), u.y - 90, 1.24, 0.72);

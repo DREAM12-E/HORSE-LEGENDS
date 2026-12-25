@@ -20,7 +20,7 @@ function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }
     <Modal onClose={onClose} label="Probabilités">
       <Title icon="portal">Probabilités</Title>
       <ul className="mt-3 grid gap-2">
-        {RARITIES.map((r) => (
+        {RARITIES.filter((r) => r !== "xmas").map((r) => (
           <li key={r} className="flex items-center gap-3">
             <RarityTag rarity={r} className="w-28 justify-center" />
             <Bar value={Math.sqrt(rates[r])} max={7.2} color={RARITY[r].color} height={12} className="flex-1" />

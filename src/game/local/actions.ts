@@ -492,7 +492,7 @@ export const ACTIONS = {
       code: z.string().min(1).max(64),
       name: z.string().trim().min(1).max(24),
       breed: z.string().trim().max(32).optional(),
-      rarity: z.enum(["commun", "rare", "epique", "legendaire", "mythique", "secret"]),
+      rarity: z.enum(["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"]),
       element: z.enum(["nature", "feu", "givre", "foudre", "lumiere", "ombre"]),
       role: z.enum(["assaillant", "gardien", "soigneur", "soutien", "controleur"]),
       spriteKey: z.string().min(1),
@@ -553,7 +553,7 @@ export const ACTIONS = {
       patch: z.object({
         name: z.string().trim().min(1).max(24).optional(),
         breed: z.string().trim().max(32).nullable().optional(),
-        rarity: z.enum(["commun", "rare", "epique", "legendaire", "mythique", "secret"]).optional(),
+        rarity: z.enum(["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"]).optional(),
         element: z.enum(["nature", "feu", "givre", "foudre", "lumiere", "ombre"]).optional(),
         role: z.enum(["assaillant", "gardien", "soigneur", "soutien", "controleur"]).optional(),
         spriteKey: z.string().min(1).optional(),

@@ -62,6 +62,8 @@ export interface HorseDef {
   nameTheme?: "xmas";
   /** Cheval créé ou modifié depuis le panel administrateur. */
   custom?: boolean;
+  /** Espèce de la créature (par défaut, un cheval). */
+  species?: "reindeer";
 }
 
 const h = (def: HorseDef): HorseDef => def;
@@ -258,11 +260,19 @@ export const HORSES: readonly HorseDef[] = [
   }),
   h({
     key: "christophe", name: "Christophe", forms: ["Cadeau du Grand Hiver", "Gardien des Fêtes Étoilées", "Esprit du Grand Hiver Festif"],
-    rarity: "secret", element: "givre", role: "soutien", attack: "stomp", sheet: "a", nameTheme: "xmas", breed: "Cheval de trait festif",
+    rarity: "xmas", element: "givre", role: "soutien", attack: "stomp", sheet: "a", nameTheme: "xmas", breed: "Cheval de trait festif",
     tuning: { hp: 1.08, atk: 1.08, def: 1.05 },
     skill: { name: "Aurore de Noël", text: "Des flocons étincelants infligent {degats} % à tous les ennemis, les gèlent parfois, soignent l'équipe de {soin} % et renforcent son attaque de {buff} %.", fx: "aurore", power: 4.6, hits: 4, area: true, effects: [{ kind: "gel", chance: 0.45, duration: 2 }, { kind: "soin", power: 1.6 }, { kind: "buff", stat: "atk", value: 0.3, duration: 8 }] },
     passive: { name: "Esprit des Fêtes", text: "+{v} % d'attaque à toute l'équipe.", kind: "equipe", stat: "atk", value: 18 },
     lore: "Il apparaît sous la première neige, bonnet rouge sur la tête et grelots à la croupe. On raconte que chaque flocon tombé pendant son galop porte un vœu pour l'hiver suivant.",
+  }),
+  h({
+    key: "reindeer", name: "Reindeer", forms: ["Jeune Renne des Neiges", "Tireur du Traîneau Céleste", "Guide Écarlate du Grand Hiver"],
+    rarity: "xmas", element: "feu", role: "assaillant", attack: "charge", sheet: "a", species: "reindeer", breed: "Renne de Noël",
+    tuning: { hp: 1.05, atk: 1.1, spd: 1.08 },
+    skill: { name: "Charge du Traîneau Étoilé", text: "Son nez écarlate ouvre la voie : une charge fulgurante pour {degats} % de dégâts à une cible, qui la brûle.", fx: "ruee", power: 5.2, hits: 2, area: false, effects: [{ kind: "brulure", power: 0.45, duration: 6 }] },
+    passive: { name: "Élan du Grand Hiver", text: "+{v} % de vitesse à toute l'équipe.", kind: "equipe", stat: "spd", value: 16 },
+    lore: "Son nez brille plus fort quand la tempête se lève, juste assez pour guider le traîneau du Grand Hiver à travers les étoiles. On ne le voit qu'une nuit par an — mais cette nuit-là, il ne s'arrête jamais.",
   }),
 ];
 
@@ -369,6 +379,7 @@ export function sanitizeHorseDef(raw: unknown): HorseDef | null {
     spriteKey: spriteKey === key ? undefined : spriteKey,
     breed: typeof d.breed === "string" && d.breed.trim().length >= 1 ? d.breed.trim().slice(0, 32) : undefined,
     nameTheme: d.nameTheme === "xmas" ? "xmas" : template.nameTheme,
+    species: d.species === "reindeer" ? "reindeer" : undefined,
     custom: true,
   };
 }

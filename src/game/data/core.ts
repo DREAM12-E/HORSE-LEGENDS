@@ -1,7 +1,7 @@
 /** Vocabulaire commun du jeu : raretés, éléments, rôles et monnaies. */
 export type Rgb = readonly [number, number, number];
 
-export const RARITIES = ["commun", "rare", "epique", "legendaire", "mythique", "secret"] as const;
+export const RARITIES = ["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"] as const;
 export type Rarity = (typeof RARITIES)[number];
 
 export interface RarityInfo {
@@ -24,6 +24,8 @@ export const RARITY: Record<Rarity, RarityInfo> = {
   legendaire: { label: "Légendaire", rate: 4, power: 1.82, stars: 4, color: "#ffb52e", dark: "#8a4a04", light: "#fff0b8", rgb: [255, 181, 46] },
   mythique: { label: "Mythique", rate: 0.9, power: 2.25, stars: 5, color: "#ff4d6d", dark: "#7a0f35", light: "#ffd0d0", rgb: [255, 77, 109] },
   secret: { label: "Secret", rate: 0.1, power: 2.8, stars: 6, color: "#5dfbe0", dark: "#1d2a7a", light: "#ffffff", rgb: [93, 251, 224] },
+  // Classe exclusive des créatures de Noël : jamais dans les portails classiques (taux 0).
+  xmas: { label: "XMAS", rate: 0, power: 3.4, stars: 6, color: "#ff4455", dark: "#7a0f1e", light: "#ffe3e3", rgb: [255, 68, 85] },
 };
 
 export const rarityIndex = (r: Rarity): number => RARITIES.indexOf(r);

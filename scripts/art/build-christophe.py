@@ -75,10 +75,10 @@ for y in range(h):
                 warm += 0.3
             warm = min(1.0, warm)
             if sat < 42:
-                nr = min(255, int(r + 10 * warm)); ng = int(g + 3 * warm); nb = max(0, int(b - 13 * warm))
+                nr = min(255, int(r + 16 * warm)); ng = int(g + 4 * warm); nb = max(0, int(b - 20 * warm))
             else:
                 # Ombres bleutées de la robe -> gris chaud de même luminance.
-                nr = int(min(255, lum + 16 * warm)); ng = int(lum + 4 * warm); nb = int(max(0, lum - 18 * warm))
+                nr = int(min(255, lum + 24 * warm)); ng = int(lum + 6 * warm); nb = int(max(0, lum - 26 * warm))
             px[x, y] = (nr, ng, nb, a)
 
 draw = ImageDraw.Draw(img, "RGBA")
@@ -92,46 +92,70 @@ def gear_bottom(x, y_min, y_max):
     return found
 
 lights = [(52, 224, 124), (255, 72, 72), (255, 208, 82)]
+
+def bulb(x, y, color):
+    draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=color + (255,))
+    draw.point((x, y), fill=(255, 255, 255, 255))
+
+def bell(cx, cy):
+    draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], outline=(90, 52, 10, 255), fill=(244, 186, 62, 255))
+    draw.line([(cx - 3, cy + 1), (cx + 3, cy + 1)], fill=(120, 70, 14, 255))
+    draw.point((cx, cy + 3), fill=(90, 52, 10, 255))
+    draw.point((cx - 1, cy - 2), fill=(255, 240, 190, 255))
+
+# Deux festons le long du bord inférieur de la couverture (creux au milieu de chaque courbe).
 k = 0
-x = 48
-while x <= 124:
+for anchor_x in (44, 82, 120):
+    pass
+x = 46
+while x <= 122:
     bottom = gear_bottom(x, 90, 126)
     if bottom:
-        y = bottom - 3
-        c = lights[k % 3]; k += 1
-        draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=c + (255,))
-        draw.point((x, y), fill=(255, 255, 255, 255))
-    x += 9
+        phase = ((x - 46) % 38) / 38
+        sag = int(3.5 * (1 - abs(phase * 2 - 1)))
+        bulb(x, bottom - 4 + sag, lights[k % 3]); k += 1
+    x += 7
+for bx in (64, 102):
+    bottom = gear_bottom(bx, 90, 126)
+    if bottom:
+        bell(bx, bottom + 2)
 
 k = 1
 x = 112
 while x <= 138:
     bottom = gear_bottom(x, 92, 126)
     if bottom:
-        y = bottom - 3
-        c = lights[k % 3]; k += 1
-        draw.ellipse([x - 2, y - 2, x + 2, y + 2], fill=c + (255,))
-        draw.point((x, y), fill=(255, 255, 255, 255))
+        bulb(x, bottom - 3, lights[k % 3]); k += 1
     x += 8
 
-# Petit nœud de houx sur la pièce de poitrail.
-draw.ellipse([121, 101, 128, 107], fill=(28, 140, 66, 255))
-draw.ellipse([127, 104, 134, 110], fill=(28, 140, 66, 255))
-draw.ellipse([126, 104, 130, 109], fill=(232, 32, 48, 255))
+# Étoile dorée au centre de la couverture.
+star = [(82, 76), (85, 84), (93, 87), (85, 90), (82, 98), (79, 90), (71, 87), (79, 84)]
+draw.polygon(star, fill=(250, 198, 74, 255))
+draw.polygon([(82, 80), (84, 86), (88, 87), (84, 88), (82, 92), (80, 88), (76, 87), (80, 86)], fill=(255, 230, 150, 255))
 
-# Bonnet de Noël : bordure blanche, cône rouge tombant vers la droite, pompon.
+# Petit nœud de houx sur la pièce de poitrail.
+draw.ellipse([120, 100, 129, 106], fill=(24, 128, 58, 255))
+draw.ellipse([128, 104, 137, 110], fill=(24, 128, 58, 255))
+for bx, by in ((126, 105), (130, 108), (127, 109)):
+    draw.ellipse([bx - 2, by - 2, bx + 2, by + 2], fill=(232, 32, 48, 255))
+    draw.point((bx - 1, by - 1), fill=(255, 170, 170, 255))
+
+# Bonnet de Noël refait : bordure de fourrure épaisse, cône tombant vers la droite, pompon pendant.
 outline = (52, 12, 24, 255)
-cone = [(144, 44), (160, 14), (180, 6), (192, 12), (186, 24), (172, 30), (154, 40)]
+cone = [(148, 44), (166, 16), (182, 8), (198, 16), (200, 28), (190, 34), (172, 30), (156, 40)]
 draw.polygon([(x - 1, y - 1) for x, y in cone], fill=outline)
 draw.polygon(cone, fill=(214, 30, 46, 255))
-draw.polygon([(160, 14), (180, 6), (192, 12), (184, 16), (168, 20)], fill=(238, 64, 78, 255))
-brim = [(140, 42), (178, 24), (188, 34), (150, 54)]
+draw.polygon([(168, 16), (184, 10), (196, 18), (190, 24), (176, 22)], fill=(242, 72, 86, 255))
+draw.line([(170, 20), (188, 28)], fill=(160, 18, 34, 255), width=2)
+brim = [(142, 42), (184, 24), (196, 36), (154, 56)]
 draw.polygon([(x - 1, y - 1) for x, y in brim], fill=outline)
-draw.polygon(brim, fill=(250, 248, 244, 255))
-draw.polygon([(146, 42), (176, 28), (180, 34), (152, 49)], fill=(255, 255, 255, 255))
-draw.ellipse([182, 10, 196, 24], fill=outline)
-draw.ellipse([184, 12, 194, 22], fill=(255, 255, 255, 255))
-draw.ellipse([187, 15, 191, 19], fill=(240, 246, 252, 255))
+draw.polygon(brim, fill=(252, 250, 245, 255))
+draw.polygon([(148, 42), (182, 28), (188, 35), (156, 50)], fill=(255, 255, 255, 255))
+draw.line([(152, 48), (186, 33)], fill=(214, 210, 196, 255), width=2)
+# Pompon pendant à l'extrémité tombante du cône.
+draw.ellipse([186, 24, 201, 41], fill=outline)
+draw.ellipse([188, 26, 199, 39], fill=(255, 255, 255, 255))
+draw.ellipse([191, 29, 195, 34], fill=(238, 244, 250, 255))
 
 img.save(DST)
 print("OK", DST)

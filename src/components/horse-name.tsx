@@ -5,7 +5,7 @@ import type { HorseDef } from "@/game/data/horses";
 import { cx } from "./ui/kit";
 
 /** Vrai si le cheval porte la présentation « XMAS » (nom blanc/rouge animé, sous-titre centré). */
-export const isFestiveHorse = (def: HorseDef): boolean => def.nameTheme === "xmas";
+export const isFestiveHorse = (def: HorseDef): boolean => def.nameTheme === "xmas" || def.rarity === "xmas";
 
 export function HorseName({
   def,

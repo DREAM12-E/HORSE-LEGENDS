@@ -56,7 +56,7 @@ interface CutIn {
 }
 
 const STEP = 1 / 60;
-const GRAND = new Set(["legendaire", "mythique", "secret"]);
+const GRAND = new Set(["legendaire", "mythique", "secret", "xmas"]);
 const SPEEDS = [1, 2, 3];
 
 function readHud(e: BattleEngine): Hud {
