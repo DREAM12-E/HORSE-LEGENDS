@@ -2,11 +2,12 @@
 """Génère le sprite de Reindeer depuis l'image IA approuvée (renne élégant).
 
 Entrée : scripts/art/reindeer-ia-source.png (renne entier sur fond noir)
-Sortie : public/sprites/horses/reindeer.png (200x200, fond transparent)
+Sortie : public/sprites/horses/christophe.png (200x200, fond transparent)
 
-Traitement : suppression du fond noir par flood-fill depuis les bords,
-recadrage sur la silhouette, réduction pour tenir dans la case des autres
-chevaux (179x183, pieds alignés à y=190 comme le sprite d'origine).
+Traitement : suppression du fond noir par composantes connexes (les poches
+fermées, comme entre les jambes avant, sont aussi supprimées), recadrage sur
+la silhouette, réduction pour tenir dans la case des autres chevaux
+(179x183, pieds alignés à y=190 comme le sprite d'origine).
 Nécessite Pillow : pip install pillow
 """
 from collections import deque
@@ -17,6 +18,7 @@ SRC = "scripts/art/reindeer-ia-source.png"
 DST = "public/sprites/horses/reindeer.png"
 TARGET_W, TARGET_H, BOTTOM = 179, 183, 190
 DARK = 18  # seuil "fond noir" (canal max <= DARK)
+AREA_MIN = 1000  # aire min. (px source) d'une poche de fond fermée à supprimer
 
 
 def main():
@@ -32,33 +34,46 @@ def main():
     w, h = crop.size
     data = list(crop.getdata())
 
-    # Flood-fill du fond noir depuis les bords (les pixels sombres internes
-    # au renne — contours, œil, sabots — sont protégés car non atteints).
+    # Fond noir : étiquetage des composantes connexes de pixels quasi noirs.
+    # Une composante est du fond si elle touche le bord OU si elle est grande :
+    # les grandes poches fermées (entre les jambes avant, par exemple) sont
+    # ainsi supprimées, tandis que les petites touches sombres internes
+    # (pupille, contours) restent opaques.
+    dark = bytearray(w * h)
+    for i, p in enumerate(data):
+        if max(p) <= DARK:
+            dark[i] = 1
     bg = bytearray(w * h)
-    queue = deque()
-
-    def seed(i):
-        if not bg[i] and max(data[i]) <= DARK:
-            bg[i] = 1
-            queue.append(i)
-
-    for x in range(w):
-        seed(x)
-        seed((h - 1) * w + x)
-    for y in range(h):
-        seed(y * w)
-        seed(y * w + w - 1)
-    while queue:
-        i = queue.popleft()
-        x = i % w
-        if x > 0:
-            seed(i - 1)
-        if x < w - 1:
-            seed(i + 1)
-        if i >= w:
-            seed(i - w)
-        if i < (h - 1) * w:
-            seed(i + w)
+    seen = bytearray(w * h)
+    for start in range(w * h):
+        if seen[start] or not dark[start]:
+            continue
+        comp = []
+        touches = False
+        queue = deque([start])
+        seen[start] = 1
+        while queue:
+            i = queue.popleft()
+            comp.append(i)
+            x = i % w
+            y = i // w
+            if x == 0 or y == 0 or x == w - 1 or y == h - 1:
+                touches = True
+            if x > 0 and dark[i - 1] and not seen[i - 1]:
+                seen[i - 1] = 1
+                queue.append(i - 1)
+            if x < w - 1 and dark[i + 1] and not seen[i + 1]:
+                seen[i + 1] = 1
+                queue.append(i + 1)
+            if y > 0 and dark[i - w] and not seen[i - w]:
+                seen[i - w] = 1
+                queue.append(i - w)
+            if y < h - 1 and dark[i + w] and not seen[i + w]:
+                seen[i + w] = 1
+                queue.append(i + w)
+        if touches or len(comp) >= AREA_MIN:
+            for i in comp:
+                bg[i] = 1
 
     alpha = Image.frombytes("L", (w, h), bytes(0 if b else 255 for b in bg))
     rgba = crop.convert("RGBA")
