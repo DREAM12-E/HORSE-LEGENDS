@@ -481,16 +481,6 @@ export const ACTIONS = {
     },
   ),
 
-  adminSetPlayer: action(
-    z.object({ code: z.string().min(1).max(64), level: z.number().int().min(1).max(999).optional(), xp: z.number().int().min(0).max(1_000_000).optional() }),
-    (me, { code, level, xp }) => {
-      requireAdmin(code);
-      if (level !== undefined) me.data.level = level;
-      if (xp !== undefined) me.data.xp = Math.min(xp, Math.max(0, playerXpToNext(me.data.level) - 1));
-      return { level: me.data.level, xp: me.data.xp };
-    },
-  ),
-
   adminGrantHorse: action(z.object({ code: z.string().min(1).max(64), horse: horseKey }), (me, { code, horse }) => {
     requireAdmin(code);
     me.data.disabledHorses = me.data.disabledHorses.filter((k) => k !== horse);
