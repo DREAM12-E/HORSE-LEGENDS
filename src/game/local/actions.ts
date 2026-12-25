@@ -461,6 +461,11 @@ export const ACTIONS = {
     return {};
   }),
 
+  rename: action(z.object({ name: z.string().trim().min(2).max(18) }), (me, { name }) => {
+    me.data.name = name.replace(/\s+/g, " ");
+    return {};
+  }),
+
   /* ------------------------------------------------- Panel administrateur */
   adminSetCurrency: action(
     z.object({ code: z.string().min(1).max(64), currency: z.enum(["coins", "gems", "tokens"]), amount: z.number().int().min(0).max(2_000_000_000) }),

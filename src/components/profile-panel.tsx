@@ -1,5 +1,6 @@
 "use client";
-/** Profil de l'éleveur : photo (parmi les chevaux débloqués), nom et titre au niveau max. */
+/** Profil de l'éleveur : photo (parmi les chevaux débloqués), nom modifiable et titre au niveau max. */
+import { useState } from "react";
 import { audio } from "@/game/audio";
 import { RARITY } from "@/game/data/core";
 import { HORSE, horseTitle } from "@/game/data/horses";
@@ -20,6 +21,19 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
     void act(action, payload).then((r) => {
       if (r) audio.play("click");
     });
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(p.name);
+  const startEdit = () => {
+    setDraft(p.name);
+    setEditing(true);
+  };
+  const saveName = async () => {
+    const r = await act("rename", { name: draft.trim() });
+    if (r) {
+      audio.play("click");
+      setEditing(false);
+    }
+  };
 
   return (
     <Modal wide label="Profil de l'éleveur" onClose={onClose}>
@@ -30,7 +44,44 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
             <Portrait id={avatar.key} stage={avatar.stage} size={96} className="block" />
           </span>
           <span className="relative min-w-0 flex-1 leading-tight">
-            <span className="pixel block truncate text-3xl font-bold text-cream">{p.name}</span>
+            {editing ? (
+              <>
+                <form
+                  className="flex flex-wrap items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void saveName();
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={draft}
+                    maxLength={18}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setEditing(false);
+                    }}
+                    className="frame-sm frame-slot min-w-0 flex-1 bg-transparent px-2 py-1 text-xl text-cream outline-none placeholder:text-[#7a6db0]"
+                    placeholder="Nom de l'éleveur"
+                    aria-label="Nouveau nom d'éleveur"
+                  />
+                  <Button type="submit" size="sm" tone="green" icon="check" disabled={draft.trim().length < 2}>
+                    Valider
+                  </Button>
+                  <Button size="sm" tone="dark" icon="close" onClick={() => setEditing(false)}>
+                    Annuler
+                  </Button>
+                </form>
+                <span className="block text-xs text-mist">Entre 2 et 18 caractères — il s’affiche en haut à gauche de l’écran.</span>
+              </>
+            ) : (
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="pixel min-w-0 truncate text-3xl font-bold text-cream">{p.name}</span>
+                <Button size="sm" tone="dark" icon="gear" onClick={startEdit}>
+                  Changer
+                </Button>
+              </span>
+            )}
             {wornDef ? (
               <span className="pixel block truncate text-lg text-gold">« {horseTitle(wornDef)} »</span>
             ) : (
