@@ -140,22 +140,23 @@ for bx, by in ((126, 105), (130, 108), (127, 109)):
     draw.ellipse([bx - 2, by - 2, bx + 2, by + 2], fill=(232, 32, 48, 255))
     draw.point((bx - 1, by - 1), fill=(255, 170, 170, 255))
 
-# Bonnet de Noël refait : bordure de fourrure épaisse, cône tombant vers la droite, pompon pendant.
+# Bonnet de Noël refait : bordure de fourrure épaisse, cône tombant vers l'arrière
+# (à gauche, côté croupe) avec le pompon blanc pendant de ce côté.
 outline = (52, 12, 24, 255)
-cone = [(148, 44), (166, 16), (182, 8), (198, 16), (200, 28), (190, 34), (172, 30), (156, 40)]
+cone = [(190, 44), (172, 16), (156, 8), (140, 16), (138, 28), (148, 34), (166, 30), (182, 40)]
 draw.polygon([(x - 1, y - 1) for x, y in cone], fill=outline)
 draw.polygon(cone, fill=(214, 30, 46, 255))
-draw.polygon([(168, 16), (184, 10), (196, 18), (190, 24), (176, 22)], fill=(242, 72, 86, 255))
-draw.line([(170, 20), (188, 28)], fill=(160, 18, 34, 255), width=2)
-brim = [(142, 42), (184, 24), (196, 36), (154, 56)]
+draw.polygon([(170, 16), (154, 10), (142, 18), (148, 24), (162, 22)], fill=(242, 72, 86, 255))
+draw.line([(168, 20), (150, 28)], fill=(160, 18, 34, 255), width=2)
+brim = [(190, 44), (154, 24), (142, 36), (182, 54)]
 draw.polygon([(x - 1, y - 1) for x, y in brim], fill=outline)
 draw.polygon(brim, fill=(252, 250, 245, 255))
-draw.polygon([(148, 42), (182, 28), (188, 35), (156, 50)], fill=(255, 255, 255, 255))
-draw.line([(152, 48), (186, 33)], fill=(214, 210, 196, 255), width=2)
-# Pompon pendant à l'extrémité tombante du cône.
-draw.ellipse([186, 24, 201, 41], fill=outline)
-draw.ellipse([188, 26, 199, 39], fill=(255, 255, 255, 255))
-draw.ellipse([191, 29, 195, 34], fill=(238, 244, 250, 255))
+draw.polygon([(184, 43), (156, 28), (150, 35), (180, 49)], fill=(255, 255, 255, 255))
+draw.line([(180, 47), (152, 33)], fill=(214, 210, 196, 255), width=2)
+# Pompon pendant à l'extrémité tombante du cône, côté gauche (dos).
+draw.ellipse([137, 24, 152, 41], fill=outline)
+draw.ellipse([139, 26, 150, 39], fill=(255, 255, 255, 255))
+draw.ellipse([143, 29, 147, 34], fill=(238, 244, 250, 255))
 
 img.save(DST)
 print("OK", DST)
