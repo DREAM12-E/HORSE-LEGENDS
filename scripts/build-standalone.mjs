@@ -1,6 +1,7 @@
 /**
  * Fabrique la version HTML autonome de HORSE LEGENDS (100 % hors ligne, sauvegarde localStorage) :
  *   node scripts/build-standalone.mjs   →   public/horse-legends.html
+ *   (copie identique en index.html à la racine pour l'URL courte GitHub Pages)
  */
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -61,14 +62,16 @@ const html = [
   '<!doctype html><html lang="fr"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">',
   '<meta name="theme-color" content="#0f0a22">',
-  `<title>Horse Legends</title><link rel="icon" href="${await inline("src/app/icon.png")}"><style>${css}</style></head>`,
+  `<title>Horse Legends</title><link rel="icon" href="${await inline("src/app/icon.png")}"><link rel="apple-touch-icon" href="${await inline("public/apple-touch-icon.png")}"><link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Horse Legends"><style>${css}</style></head>`,
   '<body class="antialiased"><div id="app"></div><noscript>Horse Legends nécessite JavaScript.</noscript>',
   script(`window.__HL_ASSETS__=${JSON.stringify(assets)};`),
   script(js),
+  script("if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}"),
   "</body></html>",
 ].join("\n");
 
 await writeFile(at(OUT), html);
+await writeFile(at("index.html"), html);
 const totalMo = (Buffer.byteLength(html) / 1e6).toFixed(2);
 const jsMo = (js.length / 1e6).toFixed(2);
 const cssMo = (css.length / 1e6).toFixed(2);

@@ -7,7 +7,7 @@ import { CURRENCY_LABEL, STAT_KEYS, TEAM_SIZE, type Currency, type Rarity, type 
 import { EMPTY_COUNTERS, GEAR_RARITIES, RELICS, SLOTS, type CounterKey, type GearRarity, type ItemKey, type Reward } from "@/game/data/economy";
 import { HORSE, HORSES, STARTER_HORSES, applyCustomHorseDefs, sanitizeHorseDef, type HorseDef } from "@/game/data/horses";
 import type { GameMode } from "@/game/data/mechanics";
-import { gainXp, noTalents, playerXpToNext, rollRarity, talentsOf, type OwnedGear, type OwnedHorse } from "@/game/logic/progression";
+import { MAX_LEVEL, gainXp, noTalents, playerXpToNext, rollRarity, talentsOf, type OwnedGear, type OwnedHorse } from "@/game/logic/progression";
 import {
   EMPTY_RECORDS, progressKey, today, type DailyState, type GrantedReward, type PlayerRecords, type PlayerSnapshot, type StageRecord,
 } from "@/game/logic/snapshot";
@@ -134,6 +134,10 @@ export interface LocalSaveData {
   customHorses: HorseDef[];
   /** Chevaux masqués du jeu (tirages et collection) par le panel administrateur. */
   disabledHorses: string[];
+  /** Cheval choisi comme photo de profil (défaut : premier cheval de l'équipe). */
+  avatarKey?: string;
+  /** Cheval dont le titre est porté par l'éleveur (débloqué au niveau max). */
+  titleKey?: string;
 }
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -282,6 +286,8 @@ function normalizeSave(raw: Partial<LocalSaveData & PlayerSnapshot>): LocalSaveD
 
   const pityLegendary = int(raw.pityLegendary ?? raw.pity?.legendaire);
   const pityMythic = int(raw.pityMythic ?? raw.pity?.mythique);
+  const avatarKey = typeof raw.avatarKey === "string" && owned.has(raw.avatarKey) ? raw.avatarKey : undefined;
+  const titleKey = typeof raw.titleKey === "string" && horses.some((h) => h.key === raw.titleKey && h.level >= MAX_LEVEL) ? raw.titleKey : undefined;
 
   return {
     code: typeof raw.code === "string" && raw.code.trim().length >= 4 ? raw.code.trim() : newCode(),
@@ -307,6 +313,8 @@ function normalizeSave(raw: Partial<LocalSaveData & PlayerSnapshot>): LocalSaveD
     activeBattles: raw.activeBattles && typeof raw.activeBattles === "object" ? { ...raw.activeBattles } : {},
     customHorses,
     disabledHorses,
+    avatarKey,
+    titleKey,
   };
 }
 
@@ -585,6 +593,8 @@ export class LocalPlayerSession {
 
   snapshot(): PlayerSnapshot {
     const d = this.data;
+    const lead = d.team.find((k) => k && this.horses.has(k)) ?? this.horses.keys().next().value;
+    const titleHorse = d.titleKey ? this.horses.get(d.titleKey) : undefined;
     return {
       code: d.code,
       name: d.name,
@@ -607,6 +617,8 @@ export class LocalPlayerSession {
       serverTime: Date.now(),
       customHorses: clone(d.customHorses ?? []),
       disabledHorses: [...(d.disabledHorses ?? [])],
+      avatarKey: d.avatarKey && this.horses.has(d.avatarKey) ? d.avatarKey : lead ?? "",
+      titleKey: titleHorse && titleHorse.level >= MAX_LEVEL ? (d.titleKey as string) : null,
     };
   }
 }

@@ -11,7 +11,7 @@ import { verifyAdminCode } from "@/game/admin-auth";
 import { BOSS_DIFFICULTY, buildRun, recommendedFor, type GameMode } from "@/game/data/mechanics";
 import { ENEMY, REGION, REGIONS, STAGES_PER_REGION } from "@/game/data/world";
 import {
-  FUSION_COST, IDLE_CAP_HOURS, MAX_STARS, PITY, SKILL_MAX, SUMMON_COST, evolveCost, gearBonus, gearCost, gearValue, idleRate, levelCap, passiveValue,
+  FUSION_COST, IDLE_CAP_HOURS, MAX_STARS, PITY, SKILL_MAX, SUMMON_COST, evolveCost, gearBonus, gearCost, gearValue, idleRate, isMaxLevel, levelCap, passiveValue,
   playerXpToNext, rollRarity, runRewards, skillCost, talentsOf, trainCost, xpToNext, type OwnedGear,
 } from "@/game/logic/progression";
 import {
@@ -445,8 +445,24 @@ export const ACTIONS = {
   }),
 
   /* -------------------------------------------------------------- Compte */
-  rename: action(z.object({ name: z.string().trim().min(2, "Nom trop court").max(18, "Nom trop long") }), (me, { name }) => {
-    me.data.name = name;
+  setAvatar: action(z.object({ horse: horseKey }), (me, { horse }) => {
+    me.horse(horse);
+    me.data.avatarKey = horse;
+    return {};
+  }),
+
+  setTitle: action(z.object({ horse: horseKey.nullable() }), (me, { horse }) => {
+    if (horse === null) {
+      me.data.titleKey = undefined;
+      return {};
+    }
+    if (!isMaxLevel(me.horse(horse))) throw new GameError("Ce titre se débloque en atteignant le niveau max avec ce cheval.");
+    me.data.titleKey = horse;
+    return {};
+  }),
+
+  rename: action(z.object({ name: z.string().trim().min(2).max(18) }), (me, { name }) => {
+    me.data.name = name.replace(/\s+/g, " ");
     return {};
   }),
 
@@ -467,16 +483,6 @@ export const ACTIONS = {
       me.data[currency] = Math.min(2_000_000_000, Math.max(0, me.data[currency] + delta));
       if (delta > 0 && currency === "coins") me.data.counters.earned += delta;
       return { currency, amount: me.data[currency] };
-    },
-  ),
-
-  adminSetPlayer: action(
-    z.object({ code: z.string().min(1).max(64), level: z.number().int().min(1).max(999).optional(), xp: z.number().int().min(0).max(1_000_000).optional() }),
-    (me, { code, level, xp }) => {
-      requireAdmin(code);
-      if (level !== undefined) me.data.level = level;
-      if (xp !== undefined) me.data.xp = Math.min(xp, Math.max(0, playerXpToNext(me.data.level) - 1));
-      return { level: me.data.level, xp: me.data.xp };
     },
   ),
 

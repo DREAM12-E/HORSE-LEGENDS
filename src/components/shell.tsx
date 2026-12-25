@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { audio } from "@/game/audio";
 import { CURRENCY_LABEL, RARITY, type Currency } from "@/game/data/core";
 import { ACHIEVEMENTS, DAILY_QUESTS, ITEM, gearLook, gearTier } from "@/game/data/economy";
-import { HORSE } from "@/game/data/horses";
+import { HORSE, horseTitle } from "@/game/data/horses";
 import { FUSION_COST, MAX_STARS, SUMMON_COST, evolveCost, levelCap, playerXpToNext } from "@/game/logic/progression";
 import { metricValue, type GrantedReward, type PlayerSnapshot } from "@/game/logic/snapshot";
 import { STANDALONE } from "@/game/assets";
@@ -12,6 +12,7 @@ import { downloadSaveFile, isStoragePersistent } from "@/game/local/session";
 import { forgetSave, useGame, type Screen } from "@/game/store";
 import { Portrait, Sprite } from "./sprites";
 import { HorseName } from "./horse-name";
+import { ProfilePanel } from "./profile-panel";
 import { AdminAccess } from "./admin-panel";
 import { Bar, Button, Dot, Icon, Modal, Title, cx, nf, short } from "./ui/kit";
 
@@ -59,14 +60,17 @@ export function TopBar() {
   const p = useGame((s) => s.player)!;
   const go = useGame((s) => s.go);
   const [settings, setSettings] = useState(false);
-  const lead = p.team.find((k) => k) ?? p.horses[0].key;
+  const [profile, setProfile] = useState(false);
+  const avatar = p.horses.find((h) => h.key === p.avatarKey) ?? p.horses[0];
+  const wornTitle = p.titleKey ? HORSE[p.titleKey] : undefined;
   const need = playerXpToNext(p.level);
   return (
     <header className="relative z-20 flex items-center gap-2 px-2 pt-2 sm:gap-3 sm:px-4 sm:pt-3">
-      <button type="button" onClick={() => setSettings(true)} className="frame frame-panel flex min-w-0 items-center gap-2 transition hover:brightness-110" style={{ borderWidth: 6 }} aria-label="Profil et réglages">
-        <Portrait id={lead} stage={p.horses.find((h) => h.key === lead)?.stage} size={44} />
+      <button type="button" onClick={() => setProfile(true)} className="frame frame-panel flex min-w-0 items-center gap-2 transition hover:brightness-110" style={{ borderWidth: 6 }} aria-label="Profil de l’éleveur">
+        <Portrait id={avatar.key} stage={avatar.stage} size={44} />
         <span className="hidden min-w-0 pr-1 text-left sm:block">
           <span className="pixel block truncate text-lg font-bold leading-tight text-cream">{p.name}</span>
+          {wornTitle && <span className="pixel block max-w-[11rem] truncate text-[11px] leading-tight text-gold">« {horseTitle(wornTitle)} »</span>}
           <span className="flex items-center gap-2 text-xs text-mist">
             <b className="pixel text-gold">Niv. {p.level}</b>
             <Bar value={p.xp} max={need} color="#7fd0ff" height={8} className="w-24" />
@@ -86,6 +90,7 @@ export function TopBar() {
         </button>
       </div>
       {settings && <SettingsModal onClose={() => setSettings(false)} />}
+      {profile && <ProfilePanel onClose={() => setProfile(false)} />}
     </header>
   );
 }
@@ -206,7 +211,6 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
   const p = useGame((s) => s.player)!;
   const settings = useGame((s) => s.settings);
   const { tune, act, toast, importSave } = useGame.getState();
-  const [name, setName] = useState(p.name);
   const [admin, setAdmin] = useState(false);
   const [erase, setErase] = useState("");
   const [fullscreen, setFullscreen] = useState(isFullscreenNow);
@@ -260,13 +264,6 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
             {fullscreen ? "Quitter le plein écran" : "Plein écran"}
           </Button>
         </div>
-        <form className="grid gap-1" onSubmit={(e) => { e.preventDefault(); void act("rename", { name }).then((r) => r && toast("Nom enregistré.", "success")); }}>
-          <label htmlFor="nom" className="text-sm text-mist">Nom de l&apos;éleveur</label>
-          <div className="flex gap-2">
-            <input id="nom" value={name} maxLength={18} onChange={(e) => setName(e.target.value)} className={field} />
-            <Button type="submit" tone="green" disabled={name.trim().length < 2 || name === p.name}>Valider</Button>
-          </div>
-        </form>
         <div className="grid gap-1.5">
           <span className="text-sm text-mist">Sauvegarde locale</span>
           <div className="flex flex-wrap gap-2">

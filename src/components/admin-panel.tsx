@@ -171,30 +171,11 @@ function CurrencyRow({ code, currency, icon, label }: { code: string; currency: 
 }
 
 function CurrenciesTab({ code }: { code: string }) {
-  const p = useGame((s) => s.player)!;
-  const act = useGame((s) => s.act);
-  const toast = useGame((s) => s.toast);
-  const [level, setLevel] = useState(String(p.level));
-  const [xp, setXp] = useState(String(p.xp));
   return (
     <div className="grid gap-3">
       <CurrencyRow code={code} currency="coins" icon="coin" label="Pièces" />
       <CurrencyRow code={code} currency="gems" icon="gem" label="Diamants (gemmes)" />
       <CurrencyRow code={code} currency="tokens" icon="token" label="Jetons" />
-      <Section title="Éleveur" icon="crown">
-        <div className="frame-sm frame-slot grid gap-2 p-2">
-          <p className="text-sm text-mist">
-            Niveau <b className="text-gold">{p.level}</b> · XP <b className="text-gold">{nf(p.xp)}</b>
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <NumField label="Niveau de l'éleveur" value={level} min={1} max={999} onChange={setLevel} />
-            <NumField label="Expérience (XP)" value={xp} min={0} onChange={setXp} />
-          </div>
-          <Button tone="gold" size="sm" onClick={() => void act("adminSetPlayer", { code, level: Math.max(1, toInt(level, p.level)), xp: Math.max(0, toInt(xp, p.xp)) }).then((r) => r && (audio.play("confirm"), toast("Éleveur mis à jour.", "success")))}>
-            Appliquer
-          </Button>
-        </div>
-      </Section>
       <p className="text-xs text-mist">Chaque modification est enregistrée automatiquement dans la sauvegarde locale et conservée après rechargement.</p>
     </div>
   );
