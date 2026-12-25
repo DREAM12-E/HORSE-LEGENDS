@@ -4,6 +4,9 @@
 Sortie : public/sprites/horses/reindeer.png (200x200, même cellule que les autres chevaux).
 Nécessite Pillow : pip install pillow
 """
+# NOTE : le sprite public actuel est la version IA approuvée
+# (scripts/art/build-reindeer-ia.py). Ce script-ci est l’ancien générateur
+# pixel-art ; ne pas l’exécuter sans vouloir revenir à cette version.
 from PIL import Image, ImageDraw
 
 SRC = "public/sprites/horses/sylvaelle.png"
