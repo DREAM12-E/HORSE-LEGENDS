@@ -62,7 +62,7 @@ const html = [
   '<!doctype html><html lang="fr"><head><meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">',
   '<meta name="theme-color" content="#0f0a22">',
-  `<title>Horse Legends</title><link rel="icon" href="${await inline("src/app/icon.png")}"><style>${css}</style></head>`,
+  `<title>Horse Legends</title><link rel="icon" href="${await inline("src/app/icon.png")}"><link rel="apple-touch-icon" href="${await inline("public/apple-touch-icon.png")}"><style>${css}</style></head>`,
   '<body class="antialiased"><div id="app"></div><noscript>Horse Legends nécessite JavaScript.</noscript>',
   script(`window.__HL_ASSETS__=${JSON.stringify(assets)};`),
   script(js),
