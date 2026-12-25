@@ -1,6 +1,7 @@
 /**
  * Fabrique la version HTML autonome de HORSE LEGENDS (100 % hors ligne, sauvegarde localStorage) :
  *   node scripts/build-standalone.mjs   →   public/horse-legends.html
+ *   (copie identique en index.html à la racine pour l'URL courte GitHub Pages)
  */
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -69,6 +70,7 @@ const html = [
 ].join("\n");
 
 await writeFile(at(OUT), html);
+await writeFile(at("index.html"), html);
 const totalMo = (Buffer.byteLength(html) / 1e6).toFixed(2);
 const jsMo = (js.length / 1e6).toFixed(2);
 const cssMo = (css.length / 1e6).toFixed(2);
