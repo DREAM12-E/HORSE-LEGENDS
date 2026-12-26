@@ -57,7 +57,7 @@ interface HorseRig {
 }
 
 /** Planche A : gabarit des chevaux terrestres. */
-const RIG_A: HorseRig = {
+export const RIG_A: HorseRig = {
   hindNear: [[57, 96], [62, 113], [41, 142], [40, 172], [44, 185]],
   hindFar: [[73, 98], [74, 114], [64, 143], [70, 171], [76, 180]],
   foreNear: [[127, 102], [121, 122], [121, 151], [119, 173], [124, 187]],
@@ -76,7 +76,7 @@ const RIG_A: HorseRig = {
 };
 
 /** Planche B : gabarit légèrement plus compact, avec ailes éventuelles. */
-const RIG_B: HorseRig = {
+export const RIG_B: HorseRig = {
   hindNear: [[62, 100], [67, 117], [47, 143], [46, 169], [50, 183]],
   hindFar: [[78, 102], [79, 118], [69, 144], [75, 167], [80, 177]],
   foreNear: [[129, 104], [124, 124], [122, 152], [120, 171], [125, 185]],
@@ -98,6 +98,47 @@ const RIG_B: HorseRig = {
     root: [112, 87],
   },
 };
+
+/** Christophe (sprite IA) : queue épaisse coulante à gauche, frontière queue/croupe adaptée. */
+const RIG_CHRISTOPHE: HorseRig = {
+  hindNear: [[54, 100], [58, 118], [46, 143], [44, 170], [48, 186]],
+  hindFar: [[70, 102], [72, 118], [64, 142], [68, 170], [72, 182]],
+  foreNear: [[127, 102], [121, 122], [121, 151], [119, 173], [124, 187]],
+  foreFar: [[143, 102], [139, 122], [136, 150], [135, 171], [141, 183]],
+  belly: [[0, 112], [38, 112], [52, 114], [66, 117], [72, 121], [80, 125], [88, 128], [96, 130], [113, 130], [122, 127], [130, 129], [138, 125], [147, 119], [156, 112], [200, 112]],
+  tailEdge: [[58, 44], [74, 42], [86, 39], [98, 37], [112, 35], [126, 33], [142, 34], [158, 37], [170, 40]],
+  tail: [[32, 84], [25, 102], [21, 124], [22, 146], [27, 165]],
+  neckBase: [127, 94],
+  poll: [155, 44],
+  headPivot: [153, 50],
+  withers: [106, 80],
+  mid: [95, 100],
+  bellySeed: [[84, 126], [108, 128]],
+  overlapHind: [34, 70, 92, 120],
+  overlapFore: [110, 136, 98, 132],
+};
+
+/** Reindeer (sprite IA) : petit pompon de queue, ventre bas sous la guirlande, jambes du renne. */
+const RIG_REINDEER: HorseRig = {
+  hindNear: [[56, 104], [60, 126], [48, 149], [42, 171], [38, 186]],
+  hindFar: [[72, 106], [74, 126], [66, 149], [66, 171], [68, 184]],
+  foreNear: [[128, 106], [124, 126], [122, 152], [121, 172], [126, 187]],
+  foreFar: [[144, 106], [140, 126], [139, 151], [140, 171], [147, 184]],
+  belly: [[0, 118], [38, 118], [54, 122], [66, 127], [74, 131], [84, 134], [96, 135], [112, 134], [122, 130], [131, 132], [139, 128], [147, 122], [156, 116], [200, 116]],
+  tailEdge: [[82, 40], [94, 37], [106, 36], [118, 34], [130, 30], [142, 26], [156, 24]],
+  tail: [[34, 92], [29, 103], [28, 114], [30, 124], [34, 131]],
+  neckBase: [127, 94],
+  poll: [153, 46],
+  headPivot: [151, 52],
+  withers: [108, 82],
+  mid: [97, 102],
+  bellySeed: [[64, 134], [92, 135], [112, 133]],
+  overlapHind: [32, 74, 94, 130],
+  overlapFore: [112, 142, 100, 134],
+};
+
+/** Gabarits dédiés aux sprites dont la morphologie sort des planches génériques. */
+export const RIG_OVERRIDES: Record<string, HorseRig> = { christophe: RIG_CHRISTOPHE, reindeer: RIG_REINDEER };
 
 const enum Part {
   None = 0,
@@ -141,8 +182,8 @@ export function hairMask(img: PixelImage, sheet: "a" | "b"): (x: number, y: numb
 /**
  * @param tailShift décale la frontière queue / croupe pour les morphologies massives.
  */
-export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: boolean, tailShift = 0): HorsePuppet {
-  const base = sheet === "a" ? RIG_A : RIG_B;
+export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: boolean, tailShift = 0, rigOverride?: HorseRig): HorsePuppet {
+  const base = rigOverride ?? (sheet === "a" ? RIG_A : RIG_B);
   const rig: HorseRig = tailShift ? { ...base, tailEdge: base.tailEdge.map(([y, x]) => [y, x + tailShift] as const) } : base;
   const { w, h } = img;
   const wing = winged ? rig.wing : undefined;
