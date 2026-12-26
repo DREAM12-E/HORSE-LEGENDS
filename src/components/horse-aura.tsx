@@ -43,39 +43,113 @@ export function HorseAura({
     }));
   }, [spec, burst]);
 
+  /** Perspective du sol (constante) : légère variation propre au cheval (graine). */
+  const spinRx = burst ? 74 : 75 + (spec.seed % 5);
+  /** Motifs répartis sur l'anneau externe (SVG cercle 200×200), propres à l'élément. */
+  const ticks = useMemo(() => {
+    const base: Record<string, number> = { braises: 18, flocons: 16, petales: 16, etincelles: 18, halo: 20, brume: 0, guirlande: 0 };
+    const n = (base[spec.kind] ?? 0) + (spec.seed % 4);
+    const rnd = seeded(spec.seed * 57 + 11);
+    return Array.from({ length: n }, (_, i) => {
+      const t = (i / Math.max(1, n)) * Math.PI * 2 + (rnd() - 0.5) * 0.1;
+      return {
+        x: 100 + 96 * Math.cos(t),
+        y: 100 + 96 * Math.sin(t),
+        dx: Math.cos(t),
+        dy: Math.sin(t),
+        tangent: (t * 180) / Math.PI + 90,
+        tDeg: (t * 180) / Math.PI,
+        size: 0.85 + rnd() * 0.4,
+      };
+    });
+  }, [spec]);
+
   const strength = burst ? 1 : stage === 0 ? 0.45 : stage === 1 ? 0.75 : 1;
-  const ringSize = (i: number, count: number) => 46 + i * ((burst ? 30 : 22) / Math.max(1, count));
+  const ringSize = (i: number, count: number) => (burst ? 64 : 78) + i * (30 / Math.max(1, count));
 
   return (
     <span aria-hidden className={cx("pointer-events-none absolute overflow-visible", className)} style={{ opacity: strength }}>
       {/* Halo au sol */}
       <span
-        className="aura-glow absolute bottom-[6%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
+        className="aura-glow absolute bottom-[2%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
         style={{ background: `radial-gradient(ellipse, ${spec.colors[0]}aa, ${spec.colors[1]}55 45%, transparent 72%)` }}
       />
-      {/* Anneaux concentriques en perspective, en rotation */}
+      {/* Anneaux concentriques : cercles tournant dans le plan du sol (jamais penchés) */}
       {Array.from({ length: spec.rings }, (_, i) => (
         <span
           key={i}
-          className="aura-ring absolute bottom-[9%] left-1/2 aspect-[2/1] rounded-[50%] border-2"
-          style={{
-            width: `${ringSize(i, spec.rings)}%`,
-            borderColor: spec.colors[i % spec.colors.length],
-            borderStyle: i === 1 ? "dashed" : "solid",
-            boxShadow: `0 0 ${burst ? 22 : 12}px ${spec.colors[i % spec.colors.length]}99, inset 0 0 ${burst ? 18 : 10}px ${spec.colors[i % spec.colors.length]}55`,
-            animationDuration: `${i % 2 ? spec.spinInner : spec.spinOuter}s`,
-            animationDirection: i % 2 ? "reverse" : "normal",
-            opacity: 0.95 - i * 0.22,
-            ["--aura-rx" as string]: burst ? "58deg" : "64deg",
-          } as CSSProperties}
+          className="aura-ring absolute top-[91%] left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
+          style={
+            {
+              width: `${ringSize(i, spec.rings)}%`,
+              borderColor: spec.colors[i % spec.colors.length],
+              borderStyle: i === 1 ? "dashed" : "solid",
+              boxShadow: `0 0 ${burst ? 22 : 12}px ${spec.colors[i % spec.colors.length]}99, inset 0 0 ${burst ? 18 : 10}px ${spec.colors[i % spec.colors.length]}55`,
+              animationDuration: `${i % 2 ? spec.spinInner : spec.spinOuter}s`,
+              animationDirection: i % 2 ? "reverse" : "normal",
+              opacity: 0.95 - i * 0.22,
+              ["--aura-rx" as string]: `${spinRx}deg`,
+            } as CSSProperties
+          }
         />
       ))}
+      {/* Motifs de l'anneau externe, propres à l'élément (ils tournent avec lui) */}
+      {spec.kind !== "guirlande" && (
+        <span
+          className="aura-ring absolute top-[91%] left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
+          style={
+            {
+              width: `${ringSize(spec.rings - 1, spec.rings)}%`,
+              animationDuration: `${(spec.rings - 1) % 2 ? spec.spinInner : spec.spinOuter}s`,
+              animationDirection: (spec.rings - 1) % 2 ? "reverse" : "normal",
+              ["--aura-rx" as string]: `${spinRx}deg`,
+            } as CSSProperties
+          }
+        >
+          <svg viewBox="0 0 200 200" className="h-full w-full" style={{ overflow: "visible" }}>
+            {spec.kind === "brume" ? (
+              <>
+                <ellipse cx="100" cy="100" rx="97" ry="97" fill="none" stroke={spec.colors[0]} strokeWidth="2.6" strokeDasharray="16 12" opacity="0.8" />
+                <ellipse cx="100" cy="100" rx="88" ry="88" fill="none" stroke={spec.colors[0]} strokeWidth="2" strokeDasharray="8 14" strokeDashoffset="18" opacity="0.55" />
+              </>
+            ) : (
+              ticks.map((tk, i) => {
+                const s = tk.size;
+                if (spec.kind === "halo") {
+                  return <line key={i} x1={tk.x} y1={tk.y} x2={tk.x + tk.dx * 11 * s} y2={tk.y + tk.dy * 11 * s} stroke={spec.colors[1]} strokeWidth="2.6" strokeLinecap="round" opacity="0.9" />;
+                }
+                if (spec.kind === "etincelles") {
+                  const a = (-25 * Math.PI) / 180;
+                  const ex = tk.dx * Math.cos(a) - tk.dy * Math.sin(a);
+                  const ey = tk.dx * Math.sin(a) + tk.dy * Math.cos(a);
+                  return <line key={i} x1={tk.x} y1={tk.y} x2={tk.x + ex * 9 * s} y2={tk.y + ey * 9 * s} stroke={spec.colors[1]} strokeWidth="2.2" strokeLinecap="round" opacity="0.9" />;
+                }
+                if (spec.kind === "braises") {
+                  const tip = `${tk.x + tk.dx * 10 * s},${tk.y + tk.dy * 10 * s}`;
+                  const b1 = `${tk.x - tk.dy * 4.4 * s},${tk.y + tk.dx * 4.4 * s}`;
+                  const b2 = `${tk.x + tk.dy * 4.4 * s},${tk.y - tk.dx * 4.4 * s}`;
+                  return <polygon key={i} points={`${tip} ${b1} ${b2}`} fill={spec.colors[1]} opacity="0.92" />;
+                }
+                if (spec.kind === "flocons") {
+                  const pts = Array.from({ length: 8 }, (_, k) => {
+                    const ang = ((tk.tDeg + k * 45) * Math.PI) / 180;
+                    const r = (k % 2 === 0 ? 6.5 : 2.6) * s;
+                    return `${tk.x + r * Math.cos(ang)},${tk.y + r * Math.sin(ang)}`;
+                  }).join(" ");
+                  return <polygon key={i} points={pts} fill={spec.colors[1]} opacity="0.92" />;
+                }
+                return <ellipse key={i} cx={tk.x} cy={tk.y} rx={5.4 * s} ry={2.5 * s} fill={spec.colors[1]} opacity="0.92" transform={`rotate(${tk.tangent} ${tk.x} ${tk.y})`} />;
+              })
+            )}
+          </svg>
+        </span>
+      )}
       {/* Anneaux d'expansion en mode métamorphose */}
       {burst &&
         spec.colors.map((c, i) => (
           <span
             key={`burst-${i}`}
-            className="aura-burst absolute bottom-[10%] left-1/2 aspect-[2/1] w-[55%] -translate-x-1/2 rounded-[50%] border-2"
+            className="aura-burst absolute top-[91%] left-1/2 aspect-[2/1] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
             style={{ borderColor: c, animationDelay: `${i * 0.22}s`, ["--aura-rx" as string]: "60deg" } as CSSProperties}
           />
         ))}

@@ -69,7 +69,7 @@ export function HorseStage({ def, stage = 0, silhouette, height = 380, controls 
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0722cc] to-transparent" />
       <span className="absolute bottom-4 left-1/2 h-9 w-72 -translate-x-1/2 rounded-[50%]" style={{ background: `radial-gradient(ellipse, ${ELEMENT[def.element].color}aa, transparent 70%)` }} />
       {!silhouette && def.rarity === "xmas" && <XmasDecor className="inset-x-0 top-0 h-16" />}
-      {!silhouette && <HorseAura def={def} stage={stage} className="inset-x-[16%] bottom-2 top-[16%] sm:inset-x-[22%]" />}
+      {!silhouette && <HorseAura def={def} stage={stage} className="inset-x-[4%] bottom-2 top-[16%] sm:inset-x-[10%]" />}
       <Sprite id={def.key} stage={stage} anim={play.anim} nonce={play.nonce} box="wide" scale={2} silhouette={silhouette ? "#07030f" : undefined} onEnd={() => setPlay((s) => ({ anim: "idle", nonce: s.nonce + 1 }))} className="absolute bottom-3 left-1/2 max-w-none origin-bottom -translate-x-[47%] tall:scale-[0.78] short:scale-[0.72]" />
       {children}
       {controls && !silhouette && (

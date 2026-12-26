@@ -306,8 +306,8 @@ button:disabled {
   50% { filter: drop-shadow(0 1px 0 #7a0f1e) drop-shadow(0 0 11px rgb(255 200 110 / 0.8)); }
 }
 @keyframes aura-ring-spin {
-  from { transform: rotateX(var(--aura-rx, 64deg)) rotate(0deg); }
-  to { transform: rotateX(var(--aura-rx, 64deg)) rotate(360deg); }
+  from { transform: rotateX(var(--aura-rx, 77deg)) rotate(0deg); }
+  to { transform: rotateX(var(--aura-rx, 77deg)) rotate(360deg); }
 }
 @keyframes aura-burst-ring {
   0% { transform: rotateX(var(--aura-rx, 60deg)) scale(0.35); opacity: 0.95; }
