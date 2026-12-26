@@ -79,33 +79,31 @@ export function HorseAura({
         className="aura-glow absolute bottom-[6%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
         style={{ background: `radial-gradient(ellipse, ${spec.colors[0]}aa, ${spec.colors[1]}55 45%, transparent 72%)` }}
       />
-      {/* Anneaux concentriques en perspective, en rotation */}
+      {/* Anneaux concentriques à plat sur le sol, en perspective */}
       {Array.from({ length: spec.rings }, (_, i) => (
         <span
           key={i}
-          className="aura-ring absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2 rounded-[50%] border-2"
-          style={{
-            width: `${ringSize(i, spec.rings)}%`,
-            borderColor: spec.colors[i % spec.colors.length],
-            borderStyle: i === 1 ? "dashed" : "solid",
-            boxShadow: `0 0 ${burst ? 22 : 12}px ${spec.colors[i % spec.colors.length]}99, inset 0 0 ${burst ? 18 : 10}px ${spec.colors[i % spec.colors.length]}55`,
-            animationDuration: `${i % 2 ? spec.spinInner : spec.spinOuter}s`,
-            animationDirection: i % 2 ? "reverse" : "normal",
-            opacity: 0.95 - i * 0.22,
-            ["--aura-rx" as string]: `${mainRx}deg`,
-          } as CSSProperties}
+          className="absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2 rounded-[50%] border-2"
+          style={
+            {
+              width: `${ringSize(i, spec.rings)}%`,
+              borderColor: spec.colors[i % spec.colors.length],
+              borderStyle: i === 1 ? "dashed" : "solid",
+              boxShadow: `0 0 ${burst ? 22 : 12}px ${spec.colors[i % spec.colors.length]}99, inset 0 0 ${burst ? 18 : 10}px ${spec.colors[i % spec.colors.length]}55`,
+              opacity: 0.95 - i * 0.22,
+              transform: `rotateX(${mainRx}deg)`,
+            } as CSSProperties
+          }
         />
       ))}
       {/* Motifs de l'anneau externe, propres à l'élément (ils tournent avec lui) */}
       {spec.kind !== "guirlande" && (
         <span
-          className="aura-ring absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2"
+          className="absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2"
           style={
             {
               width: `${ringSize(spec.rings - 1, spec.rings)}%`,
-              animationDuration: `${(spec.rings - 1) % 2 ? spec.spinInner : spec.spinOuter}s`,
-              animationDirection: (spec.rings - 1) % 2 ? "reverse" : "normal",
-              ["--aura-rx" as string]: `${mainRx}deg`,
+              transform: `rotateX(${mainRx}deg)`,
             } as CSSProperties
           }
         >

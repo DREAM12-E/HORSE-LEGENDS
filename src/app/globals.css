@@ -291,7 +291,6 @@ button:disabled {
 }
 
 /* ------------------------------------------------------------ Auras des chevaux */
-.aura-ring { animation-name: aura-ring-spin; animation-timing-function: linear; animation-iteration-count: infinite; }
 .aura-burst { animation: aura-burst-ring 1.6s ease-out infinite; }
 .aura-glow { animation: aura-glow-pulse 2.8s ease-in-out infinite; }
 .aura-shine { animation: aura-shine-sweep 3.8s ease-in-out infinite; }
@@ -304,10 +303,6 @@ button:disabled {
 @keyframes xmas-glow {
   0%, 100% { filter: drop-shadow(0 1px 0 #7a0f1e) drop-shadow(0 0 5px rgb(255 110 120 / 0.45)); }
   50% { filter: drop-shadow(0 1px 0 #7a0f1e) drop-shadow(0 0 11px rgb(255 200 110 / 0.8)); }
-}
-@keyframes aura-ring-spin {
-  from { transform: rotateX(var(--aura-rx, 64deg)) rotate(0deg); }
-  to { transform: rotateX(var(--aura-rx, 64deg)) rotate(360deg); }
 }
 @keyframes aura-burst-ring {
   0% { transform: rotateX(var(--aura-rx, 60deg)) scale(0.35); opacity: 0.95; }
@@ -322,5 +317,5 @@ button:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   .a-bob, .a-spin, .a-notify, .a-breathe, .shiny::after, .prismatic { animation: none; }
-  .christophe-name, .xmas-tag, .aura-ring, .aura-burst, .aura-shine, .aura-particle-rise, .aura-particle-fall, .aura-particle-twinkle { animation: none; }
+  .christophe-name, .xmas-tag, .aura-burst, .aura-shine, .aura-particle-rise, .aura-particle-fall, .aura-particle-twinkle { animation: none; }
 }
