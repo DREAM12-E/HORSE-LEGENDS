@@ -118,6 +118,12 @@ const RIG_CHRISTOPHE: HorseRig = {
   withers: [106, 80],
   mid: [95, 100],
   bellySeed: [[62, 132], [84, 128], [108, 128]],
+  // Graines patte arrière proche le long du boulet + queue au bout des mèches :
+  // le contour de la jambe ne part plus avec la queue en animation.
+  extraSeeds: [
+    { label: 2, path: [[35, 156], [37, 164], [38, 172]] },
+    { label: 1, path: [[24, 170], [24, 176]] },
+  ],
   farExtend: 12,
   overlapHind: [34, 72, 92, 122],
   overlapFore: [110, 136, 98, 132],
