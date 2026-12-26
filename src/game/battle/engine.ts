@@ -36,6 +36,10 @@ export interface UnitSpec {
   stage: number;
   boss?: boolean;
   elite?: boolean;
+  /** Boss dans lequel cet ennemi se transformera une fois battu (événement de Noël). */
+  transform?: UnitSpec;
+  /** L'unité vole : elle reste en l'air au repos. */
+  flying?: boolean;
   /** Reliques portées et leur puissance. */
   relics?: readonly { key: RelicKey; power: number }[];
 }
@@ -49,7 +53,7 @@ export interface Status {
   source: number;
 }
 
-export type UnitState = "enter" | "idle" | "dash" | "strike" | "return" | "cast" | "ko" | "travel";
+export type UnitState = "enter" | "idle" | "dash" | "strike" | "return" | "cast" | "ko" | "travel" | "transform";
 
 export interface Unit {
   id: number;
@@ -96,6 +100,10 @@ export interface Unit {
   relicAt: Partial<Record<RelicKey, number>>;
   /** Le cheval est à terre mais va se relever. */
   rising: boolean;
+  /** Ennemi de Noël battu : il reste à terre sur le terrain en attendant sa transformation. */
+  pendingTransform: boolean;
+  /** Cet ennemi s'est déjà transformé en boss : il ne se transformera plus. */
+  transformed: boolean;
 }
 
 export type BattleEvent =
@@ -119,13 +127,17 @@ export type BattleEvent =
   | { type: "law"; key: LawKey; targets: number[] }
   | { type: "ready"; unit: number }
   | { type: "ko"; unit: number }
+  | { type: "transform"; unit: number; from: string; to: string; kind: TransformKind }
   | { type: "revive"; unit: number }
   | { type: "charge"; unit: number }
   | { type: "break"; unit: number }
   | { type: "travel"; duration: number }
   | { type: "end"; won: boolean };
 
-export type Phase = "intro" | "fight" | "travel" | "end" | "done";
+/** Nature d'une transformation de Noël : l'ours gèle, le cerf devient wendigo, le rouge-gorge appelle son essaim. */
+export type TransformKind = "gel" | "wendigo" | "essaim";
+
+export type Phase = "intro" | "fight" | "travel" | "transform" | "end" | "done";
 
 export const WORLD = { w: 960, h: 540 } as const;
 
@@ -272,6 +284,7 @@ export class BattleEngine {
       x: pos[0] + from - (spec.side === 0 ? 180 : -120), y: pos[1], homeX: pos[0], homeY: pos[1], z: 0, state: "enter", t: 0,
       cooldown: 0.5 + this.rand() * 1.1, target: 0, struck: false, statuses: [], hurt: 0, alive: true, revived: false, regenTick: 0,
       readyFor: 0, queued: false, counter: false, chargedHit: 1, damage: 0, charge: null, nextCharge: spec.boss ? 9 : 12, reactAt: {}, vulnDot: 0, strikes: 0, relicAt: {}, rising: false,
+      pendingTransform: false, transformed: false,
     };
     this.units.push(u);
     return u;
@@ -411,14 +424,19 @@ export class BattleEngine {
     u.statuses = [];
     u.queued = false;
     u.charge = null;
+    u.z = 0;
+    // Un ennemi de Noël qui peut se transformer reste à terre, bien présent sur le terrain :
+    // il se relèvera en boss une fois tous les autres ennemis de la vague battus.
+    const willTransform = u.spec.side === 1 && !!u.spec.transform && !u.transformed;
+    if (willTransform) u.pendingTransform = true;
     this.emit({ type: "ko", unit: u.id });
     if (u.spec.side === 1) {
       this.kills += 1;
       this.gainHarmony(u.spec.boss ? 22 : u.spec.elite ? 12 : 8);
     }
     const ember = this.relic(u, "phenix");
-    const byPassive = u.spec.passive?.kind === "renaissance" && !u.revived;
-    const byRelic = !byPassive && ember > 0 && u.relicAt.phenix === undefined;
+    const byPassive = !willTransform && u.spec.passive?.kind === "renaissance" && !u.revived;
+    const byRelic = !willTransform && !byPassive && ember > 0 && u.relicAt.phenix === undefined;
     if (byPassive || byRelic) {
       if (byPassive) u.revived = true;
       else u.relicAt.phenix = -1;
@@ -839,7 +857,8 @@ export class BattleEngine {
         this.setPhase("intro");
         this.nextWave();
       }
-    } else if (this.phase === "intro" && this.phaseTime > 0.85) this.setPhase("fight");
+    } else if (this.phase === "transform" && this.phaseTime >= 2.3) this.setPhase("intro");
+    else if (this.phase === "intro" && this.phaseTime > 0.85) this.setPhase("fight");
     else if (this.phase === "end" && this.phaseTime > 2.4) this.setPhase("done");
     for (const u of this.units) this.updateUnit(u, dt);
     const law = this.opts.law;
@@ -868,6 +887,9 @@ export class BattleEngine {
     if (this.side(1).length) return;
     if (this.units.some((u) => u.spec.side === 0 && u.alive && u.state !== "idle")) return;
     if (this.units.some((u) => u.spec.side === 1 && u.t < 0.6)) return;
+    // Tous les ennemis debout sont battus : celui qui gisait à terre se transforme en boss.
+    const fallen = this.units.find((u) => u.spec.side === 1 && u.pendingTransform && !u.alive);
+    if (fallen) return this.transformFallen(fallen);
     if (this.wave + 1 < this.waves.length) {
       this.setPhase("travel");
       this.emit({ type: "travel", duration: TRAVEL_TIME });
@@ -877,6 +899,43 @@ export class BattleEngine {
         this.heal(u, u.maxHp * 0.06);
       }
     } else this.finish(true);
+  }
+
+  /** Un ennemi de Noël battu se relève en boss : nouvelle forme, plus grande, vie repartie à 100 %. */
+  private transformFallen(u: Unit): void {
+    const boss = u.spec.transform;
+    if (!boss) return;
+    const from = u.spec.key;
+    const kind: TransformKind = boss.key === "ours-polaire-givre" ? "gel" : boss.key === "wendigo-noel" ? "wendigo" : "essaim";
+    u.spec = { ...boss, slot: u.spec.slot, row: u.spec.row };
+    u.pendingTransform = false;
+    u.transformed = true;
+    u.alive = true;
+    u.maxHp = boss.stats.hp;
+    u.hp = u.maxHp;
+    u.shield = 0;
+    u.shieldTime = 0;
+    u.energy = 0;
+    u.statuses = [];
+    u.charge = null;
+    u.nextCharge = boss.boss ? 9 : 12;
+    u.queued = false;
+    u.counter = false;
+    u.rising = false;
+    u.cooldown = 1.4;
+    u.reactAt = {};
+    u.vulnDot = 0;
+    u.relicAt = {};
+    [u.homeX, u.homeY] = this.place(u.spec, true);
+    u.x = u.homeX;
+    u.y = u.homeY;
+    u.z = boss.flying ? 84 : 0;
+    u.state = "transform";
+    u.t = 0;
+    this.emit({ type: "transform", unit: u.id, from, to: boss.key, kind });
+    // Le round suivant commence normalement : l'équipe souffle un peu, comme entre deux vagues.
+    for (const a of this.side(0)) this.heal(a, a.maxHp * 0.06);
+    this.setPhase("transform");
   }
 
   private finish(won: boolean): void {
@@ -948,8 +1007,21 @@ export class BattleEngine {
         }
         return;
       case "idle":
+        if (u.spec.flying) u.z = 30 + Math.sin(this.time * 2.2 + u.id * 1.7) * 5;
         break;
+      case "transform": {
+        if (this.phase !== "transform") {
+          u.state = "idle";
+          u.t = 0;
+          u.z = u.spec.flying ? 30 : 0;
+          break;
+        }
+        const k = Math.min(1, u.t / 2.1);
+        u.z = u.spec.flying ? 84 * (1 - k) + 26 * k + Math.sin(k * Math.PI) * 26 : Math.sin(k * Math.PI) * 8;
+        break;
+      }
       case "dash": {
+        u.z *= Math.max(0, 1 - dt * 2.5);
         const target = this.unit(u.target);
         if (!target?.alive || this.stunned(u)) {
           this.goHome(u);
@@ -973,6 +1045,7 @@ export class BattleEngine {
         return;
       }
       case "strike":
+        u.z = 0;
         if (!u.struck && u.t >= STRIKE_HIT) {
           u.struck = true;
           this.release(u);

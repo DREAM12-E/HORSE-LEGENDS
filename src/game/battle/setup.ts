@@ -56,6 +56,16 @@ export function enemySpecs(run: RunSpec): UnitSpec[][] {
       const scale = run.scale * waveFactor(w, run.waves.length);
       const hp = scale * (elite ? 2.1 : 1);
       const atk = scale * (elite ? 1.25 : 1);
+      // Forme boss d'un ennemi de Noël qui se transformera une fois battu, mêmes échelles.
+      const tb = e.transform ? ENEMY[e.transform] : undefined;
+      const ts = tb ? applyMods(tb.stats, run.mods) : undefined;
+      const transform: UnitSpec | undefined = tb && ts ? {
+        key: tb.key, name: tb.name, side: 1 as const, slot, row: rowOf(slot), element: tb.element, role: "monstre" as const,
+        ranged: Boolean(tb.ranged),
+        stats: { hp: Math.round(ts.hp * scale), atk: Math.round(ts.atk * scale), def: Math.round(ts.def * scale), spd: ts.spd, crit: ts.crit },
+        skill: tb.skill, skillLevel: 1, talent: NO_TALENT, passive: tb.passive, passiveValue: tb.passive?.value ?? 0,
+        stage: 0, boss: tb.boss, flying: tb.flying,
+      } : undefined;
       return {
         key: e.key,
         name: e.name,
@@ -80,6 +90,8 @@ export function enemySpecs(run: RunSpec): UnitSpec[][] {
         stage: 0,
         boss: e.boss,
         elite,
+        transform,
+        flying: e.flying,
       };
     }),
   );

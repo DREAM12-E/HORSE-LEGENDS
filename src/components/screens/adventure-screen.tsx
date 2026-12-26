@@ -4,8 +4,8 @@ import { backdropUrl } from "@/game/assets";
 import { audio } from "@/game/audio";
 import { ELEMENT, ELEMENT_BONUS, RARITY, type Element } from "@/game/data/core";
 import { HORSE } from "@/game/data/horses";
-import { BOSS_DIFFICULTY, MODE, MODES, buildRun, dailyChallenge, modsLabel, recommendedFor, type GameMode } from "@/game/data/mechanics";
-import { ENEMY, REGIONS, STAGES_PER_REGION, stageRank } from "@/game/data/world";
+import { BOSS_DIFFICULTY, MODE, MODES, buildRun, dailyChallenge, modsLabel, recommendedFor, xmasTicketsFor, type GameMode } from "@/game/data/mechanics";
+import { ENEMY, NOEL_REGION, NOEL_REGION_VIEW, REGIONS, STAGES_PER_REGION, stageRank } from "@/game/data/world";
 import { runRewards, teamPower } from "@/game/logic/progression";
 import { clearedCount, frontier, isUnlocked, progressKey, today } from "@/game/logic/snapshot";
 import { currentRegionIndex, useGame } from "@/game/store";
@@ -26,18 +26,28 @@ const PATH: readonly (readonly [number, number])[] = [[8, 80], [17, 62], [27, 76
 
 export function AdventureScreen() {
   const p = useGame((s) => s.player)!;
-  const [mode, setMode] = useState<GameMode>("histoire");
+  const view = useGame((s) => s.regionView);
+  const setRegionView = useGame((s) => s.setRegionView);
+  // Le Sapin de l'accueil téléporte ici : on ouvre directement sur le monde de Noël.
+  const [mode, setMode] = useState<GameMode>(() => (view === NOEL_REGION_VIEW && p.xmasActive ? "noel" : "histoire"));
+  const effectiveMode = mode === "noel" && !p.xmasActive ? "histoire" : mode;
+  const changeMode = (m: GameMode) => {
+    setMode(m);
+    if (m === "noel") setRegionView(NOEL_REGION_VIEW);
+    else if (view === NOEL_REGION_VIEW) setRegionView(null);
+  };
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-2 sm:p-4">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <Tabs value={mode} onChange={setMode} tabs={MODES.map((m) => ({ key: m.key, label: m.name, icon: m.icon }))} />
+        <Tabs value={effectiveMode} onChange={changeMode} tabs={MODES.filter((m) => m.key !== "noel" || p.xmasActive).map((m) => ({ key: m.key, label: m.name, icon: m.icon }))} />
         <span className="pixel hidden text-lg text-mist lg:block">Puissance {nf(teamPower(p.horses, p.gear, p.team, p.horses.length))}</span>
       </div>
-      <div key={mode} className="a-fade min-h-0 flex-1">
-        {mode === "histoire" && <StoryMode />}
-        {mode === "infini" && <EndlessMode />}
-        {mode === "boss" && <BossMode />}
-        {mode === "defi" && <DailyMode />}
+      <div key={effectiveMode} className="a-fade min-h-0 flex-1">
+        {effectiveMode === "histoire" && <StoryMode />}
+        {effectiveMode === "infini" && <EndlessMode />}
+        {effectiveMode === "boss" && <BossMode />}
+        {effectiveMode === "defi" && <DailyMode />}
+        {effectiveMode === "noel" && <NoelMode />}
       </div>
     </div>
   );
@@ -218,6 +228,133 @@ function StoryMode() {
 }
 
 /* ------------------------------------------------------------- Vagues infinies */
+/* ------------------------------------------------------------------- Noël */
+/** Carte de l'événement XMAS DAYS : seuls les méchants de Noël rôdent dans le Village de Sucre d'Orge. */
+function NoelMode() {
+  const p = useGame((s) => s.player)!;
+  const enterRun = useGame((s) => s.enterRun);
+  const go = useGame((s) => s.go);
+  const region = NOEL_REGION;
+  const unlocked = (s: number) => s === 1 || !!p.progress[progressKey("noel", s - 1)];
+  const suggested = (() => {
+    for (let s = 1; s <= STAGES_PER_REGION; s++) if (!p.progress[progressKey("noel", s)]) return s;
+    return STAGES_PER_REGION;
+  })();
+  const [choice, setChoice] = useState<number | null>(null);
+  const stage = choice ?? suggested;
+  const run = buildRun("noel", { stage, frontier: frontier(p) });
+  const record = p.progress[progressKey("noel", stage)];
+  const rewards = runRewards(run, true);
+  const power = teamPower(p.horses, p.gear, p.team, p.horses.length);
+  const reco = recommendedFor(run);
+  const verdict = power >= reco * 1.15 ? { text: "Facile", color: "#8df08f" } : power >= reco * 0.85 ? { text: "Équilibré", color: "#ffd84a" } : power >= reco * 0.6 ? { text: "Risqué", color: "#ffa04d" } : { text: "Périlleux", color: "#ff7a8a" };
+  const foes = [...new Set(run.waves.flat().map((u) => u.enemy))];
+  const bossStage = [5, 7, 9, 10].includes(stage);
+  const tickets = xmasTicketsFor(stage, !record);
+  const special = stage === 5 ? "christophe" : stage === 7 ? "reindeer" : stage === STAGES_PER_REGION ? "both" : null;
+  const specialMissing = special === "both"
+    ? ["christophe", "reindeer"].filter((k) => !p.horses.some((h) => h.key === k))
+    : special && !p.horses.some((h) => h.key === special) ? [special] : [];
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3 tall:overflow-y-auto flat:flex-row">
+      <Panel gold className={cx("relative min-h-[300px] flex-1 overflow-hidden tall:h-[380px] tall:flex-none")}>
+        <span className="pixelated absolute inset-0 bg-cover bg-bottom" style={{ backgroundImage: backdropUrl(region.background), filter: "brightness(.85)" }} />
+        <span className="absolute inset-0 bg-gradient-to-b from-[#120a2eb3] via-transparent to-[#120a2e99]" />
+        <div className="absolute left-3 top-2">
+          <h2 className="pixel outlined text-3xl font-bold sm:text-4xl" style={{ color: region.accent }}>{region.name}</h2>
+          <div className="mt-0.5 flex flex-wrap items-center gap-2"><RarityTag rarity="xmas" className="!text-xs" /><p className="outlined-sm text-sm text-cream">{region.tagline}</p></div>
+        </div>
+        <div className="absolute right-3 top-2 z-[2] flex items-center gap-1" title="Tickets cadeaux de l'événement">
+          <span className="frame-sm frame-panel pixel flex items-center gap-1.5 px-2 py-1 text-base font-bold text-[#ffb3c1]"><Icon name="gift" size={24} />{nf(p.xmasTickets)}</span>
+        </div>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          <polyline points={PATH.map((q) => q.join()).join(" ")} fill="none" stroke="#120a28" strokeWidth="9" vectorEffect="non-scaling-stroke" strokeDasharray="4 14" strokeLinecap="square" />
+          <polyline points={PATH.map((q) => q.join()).join(" ")} fill="none" stroke="#fff0b8" strokeWidth="5" vectorEffect="non-scaling-stroke" strokeDasharray="4 14" strokeLinecap="square" />
+        </svg>
+        {PATH.map(([x, y], i) => {
+          const s = i + 1;
+          const free = unlocked(s);
+          const rec = p.progress[progressKey("noel", s)];
+          const boss = [5, 7, 9, 10].includes(s);
+          const here = s === suggested;
+          return (
+            <button key={s} type="button" disabled={!free} onClick={() => { audio.play("click"); setChoice(s); }} className="absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center transition hover:scale-110 disabled:hover:scale-100" style={{ left: `${x}%`, top: `${y}%` }} aria-label={`Étape ${s} : ${region.stages[i]}`}>
+              {here && <Icon name="horseshoe" size={48} className="a-bob absolute -top-12" />}
+              <span className={cx("frame-sm pixel outlined-sm grid place-items-center font-bold text-white", boss ? "h-14 w-14 text-3xl sm:h-20 sm:w-20" : "h-9 w-9 text-xl sm:h-14 sm:w-14 sm:text-2xl", stage === s ? "btn-gold" : !free ? "btn-dark" : boss ? "btn-red" : rec ? "btn-green" : "btn-violet", here && "a-ready")}>
+                {!free ? <Icon name="lock" size={24} /> : boss ? <Icon name="skull" size={48} /> : s}
+              </span>
+              {rec && <Stars value={rec.stars} max={3} size={24} className="absolute -bottom-4" />}
+            </button>
+          );
+        })}
+      </Panel>
+
+      <Panel gold className="flex shrink-0 flex-col gap-2.5 flat:w-[380px] flat:overflow-y-auto short:w-[350px]">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="text-xs text-mist">Noël {stage} · {run.waves.length} vague{run.waves.length > 1 ? "s" : ""}</span>
+            <h3 className="pixel text-2xl font-bold leading-tight text-cream">{bossStage ? `${ENEMY[NOEL_STAGE_BOSS[stage]].name}, ${ENEMY[NOEL_STAGE_BOSS[stage]].title}` : region.stages[stage - 1]}</h3>
+          </div>
+          <Stars value={record?.stars ?? 0} max={3} />
+        </div>
+        {modsLabel(run.mods) && <p className="frame-sm frame-slot flex items-center gap-2 text-sm text-[#ffd9a0]"><Icon name={run.mods.icon} size={24} />{modsLabel(run.mods)}</p>}
+        <div className="relative flex h-36 shrink-0 items-end justify-center overflow-hidden" style={{ background: `linear-gradient(180deg, #150c33, ${region.accent}44)`, boxShadow: "inset 0 0 0 3px #120a28" }}>
+          {(bossStage ? [NOEL_STAGE_BOSS[stage]] : foes).map((f) => (
+            <Sprite key={f} kind="beast" id={f} box={bossStage ? "boss" : "card"} scale={bossStage ? 0.5 : foes.length > 2 ? 0.64 : 0.75} flip className={bossStage ? undefined : foes.length > 2 ? "-mx-7" : "-mx-4"} />
+          ))}
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {foes.map((f) => (
+            <li key={f} className="flex items-center gap-1">
+              <Icon name={ENEMY[f].element} size={24} />
+              <span style={{ color: ELEMENT[ENEMY[f].element].color }}>{ENEMY[f].name}</span>
+              {ENEMY[f].trait && <span className="rounded bg-[#2b205a] px-1.5 text-xs text-mist">{ENEMY[f].trait}</span>}
+              {ENEMY[f].transform && (
+                <span className="flex items-center gap-1 rounded bg-[#7a0f1e] px-1.5 text-xs text-[#ffb3c1]" title="Se transformera en boss une fois battu">
+                  <Icon name="star" size={16} />→ {ENEMY[ENEMY[f].transform].name}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm" style={{ color: ELEMENT[counterOf(foes)].color }}>
+          <Icon name={counterOf(foes)} size={24} className="mr-1 align-middle" />
+          Faiblesse du royaume : {ELEMENT[counterOf(foes)].label} — alignez vos chevaux pour frapper ×{ELEMENT_BONUS}.
+        </p>
+        <div className="frame-sm frame-slot flex items-center gap-3">
+          <Icon name="sword" size={48} className="-my-1" />
+          <div className="flex-1 leading-tight">
+            <span className="text-xs text-mist">Votre puissance / conseillée</span>
+            <b className="pixel block text-xl text-cream">{nf(power)} <span className="text-mist">/ {nf(reco)}</span></b>
+          </div>
+          <b className="pixel text-lg" style={{ color: verdict.color }}>{verdict.text}</b>
+        </div>
+        <div className="grid gap-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <span className="text-mist">Butin</span>
+            <span className="pixel flex items-center gap-1 text-lg text-cream"><Icon name="coin" size={24} />{short(rewards.coins)}</span>
+            <span className="pixel flex items-center gap-1 text-lg text-cream"><Icon name="upgrade" size={24} />{short(rewards.horseXp)} XP</span>
+            <span className="flex items-center gap-1 text-mist"><Icon name="chest" size={24} />{Math.round(rewards.gearChance * 100)} %</span>
+            <span className="pixel flex items-center gap-1 text-lg text-[#ffb3c1]" title="Tickets cadeaux pour le portail de Noël"><Icon name="gift" size={24} />+{tickets}</span>
+          </div>
+          {specialMissing.length > 0 && !record && (
+            <p className="flex items-center gap-2 text-[#ffd9e0]">
+              <Icon name="star" size={24} />
+              Première victoire : {specialMissing.map((k) => HORSE[k].name).join(" et ")}{specialMissing.length > 1 ? " vous rejoignent" : " vous rejoint"} !
+            </p>
+          )}
+          <Button tone="red" size="lg" icon="swords" className="shiny w-full" disabled={!unlocked(stage)} onClick={() => void enterRun("noel", { stage })}>Combattre</Button>
+          <Button tone="dark" size="sm" className="w-full" onClick={() => go("invocation")}>Portail de Noël · tickets cadeaux</Button>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/** Boss de chaque étape-boss de Noël : l'ours givré, le wendigo, le mammouth, puis l'essaim en finale. */
+const NOEL_STAGE_BOSS: Record<number, string> = { 5: "ours-polaire-givre", 7: "wendigo-noel", 9: "mammouth-noel", 10: "essaim-rouges-gorges" };
+
 function EndlessMode() {
   const p = useGame((s) => s.player)!;
   const busy = useGame((s) => s.busy);

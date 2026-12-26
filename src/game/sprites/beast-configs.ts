@@ -72,4 +72,17 @@ export const BEAST_CONFIGS: Record<string, BeastConfig> = {
     head: { pivot: [126, 98], x0: 114, x1: 146, yMax: 116, crown: { y0: 50, y1: 70, x: 84 } },
     wing: { near: WING_POLY_MID, root: [100, 100] },
   },
+
+  /* Ennemis de Noël : corps entier préservé tel quel (skins de l'éleveur). */
+  "husky-noel": { simple: true, belly: 188, head: { pivot: [150, 118], x0: 140, x1: 165, yMax: 168 } },
+  "loup-arctique-noel": { simple: true, belly: 188, head: { pivot: [150, 122], x0: 140, x1: 165, yMax: 172 } },
+  "hibou-noel": { simple: true, belly: 188, head: { pivot: [128, 118], x0: 112, x1: 144, yMax: 168 } },
+  "phoque-noel": { simple: true, belly: 188, head: { pivot: [152, 130], x0: 140, x1: 166, yMax: 178 } },
+  "ours-polaire-noel": { simple: true, belly: 188, head: { pivot: [152, 112], x0: 140, x1: 166, yMax: 162 } },
+  "cerf-noel": { simple: true, belly: 188, head: { pivot: [138, 78], x0: 128, x1: 150, yMax: 122 } },
+  "rouge-gorge-geant": { simple: true, belly: 188, head: { pivot: [148, 104], x0: 136, x1: 162, yMax: 150 } },
+  "ours-polaire-givre": { simple: true, belly: 262, head: { pivot: [216, 160], x0: 202, x1: 236, yMax: 232 } },
+  "wendigo-noel": { simple: true, belly: 262, head: { pivot: [214, 168], x0: 200, x1: 234, yMax: 240 } },
+  "essaim-rouges-gorges": { simple: true, belly: 262, head: { pivot: [142, 150], x0: 120, x1: 165, yMax: 210 } },
+  "mammouth-noel": { simple: true, belly: 262, head: { pivot: [222, 158], x0: 208, x1: 240, yMax: 228 } },
 };

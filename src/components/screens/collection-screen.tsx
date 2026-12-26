@@ -5,6 +5,7 @@ import { ELEMENT, RARITIES, RARITY, TEAM_SIZE, type Rarity } from "@/game/data/c
 import { HORSE, HORSES } from "@/game/data/horses";
 import { describePassive, describeSkill, horsePower, horseStats, teamPower } from "@/game/logic/progression";
 import { useGame } from "@/game/store";
+import { XmasDecor } from "../horse-aura";
 import { HorseCard, HorseStage, RoleTag, StatList, SynergyStrip, TalentTags, regionOf } from "../horse-parts";
 import { HorseName, isFestiveHorse } from "../horse-name";
 import { Portrait } from "../sprites";
@@ -80,7 +81,7 @@ function Detail({ id }: { id: string }) {
     );
   return (
     <div className="grid gap-3">
-      <HorseStage key={id} def={def} stage={owned.stage}>
+      <HorseStage key={id} def={def} stage={owned.stage} festive={p.xmasActive}>
         <div className="absolute left-3 top-3 grid justify-items-start gap-1">
           <RarityTag rarity={def.rarity} />
           <span className="bg-[#120a2ecc] pr-2"><ElementTag element={def.element} /></span>
@@ -133,7 +134,8 @@ export function CollectionScreen() {
     setSheet(true);
   };
   return (
-    <div className="flex h-full min-h-0 gap-3 p-2 sm:p-4">
+    <div className="relative flex h-full min-h-0 gap-3 p-2 sm:p-4">
+      {p.xmasActive && <XmasDecor className="inset-x-0 top-0 z-30 h-24" />}
       <Panel className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
           <Title icon="book" className="shrink-0">Collection <span className="text-gold">{p.horses.length}/{HORSES.filter((h) => !p.disabledHorses.includes(h.key)).length}</span></Title>
@@ -152,7 +154,7 @@ export function CollectionScreen() {
                   <span className="h-0.5 flex-1" style={{ background: `linear-gradient(90deg, ${RARITY[rarity].color}88, transparent)` }} />
                 </h3>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,212px)]">
-                  {list.map((h) => <HorseCard key={h.key} def={h} owned={owned.get(h.key)} selected={picked === h.key} inTeam={p.team.includes(h.key)} onClick={() => pick(h.key)} />)}
+                  {list.map((h) => <HorseCard key={h.key} def={h} owned={owned.get(h.key)} selected={picked === h.key} inTeam={p.team.includes(h.key)} festive={p.xmasActive} onClick={() => pick(h.key)} />)}
                 </div>
               </section>
             );

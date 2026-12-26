@@ -153,6 +153,7 @@ export function RewardTile({ r, delay = 0, small }: { r: GrantedReward; delay?: 
     r.kind === "item" ? { rarity: ITEM[r.key].rarity, icon: ITEM[r.key].icon, name: ITEM[r.key].name, count: `×${r.amount}` }
     : r.kind === "gear" ? { rarity: r.rarity, ...gearLook(r), count: r.relic ? "RELIQUE" : `Palier ${gearTier(r.roll)}` }
     : r.kind === "horse" ? { rarity: r.rarity, icon: "", name: HORSE[r.key].name, count: r.isNew ? "Nouveau !" : "Doublon" }
+    : r.kind === "xmasTicket" ? { rarity: "xmas" as const, icon: "gift", name: "Ticket cadeau", count: `+${short(r.amount)}` }
     : { rarity: r.kind === "coins" ? ("commun" as const) : r.kind === "gems" ? ("rare" as const) : ("epique" as const), icon: r.kind === "coins" ? "coin" : r.kind === "gems" ? "gem" : "token", name: CURRENCY_LABEL[r.kind], count: `+${short(r.amount)}` };
   return (
     <div className={cx("a-pop frame relative grid place-items-center gap-0.5 text-center", small ? "w-[6.6rem]" : "w-28 sm:w-[7.4rem]", `frame-${view.rarity}`)} style={{ animationDelay: `${delay}ms` }}>

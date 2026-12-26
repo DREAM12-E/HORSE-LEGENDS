@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audio } from "@/game/audio";
 import { ELEMENT, RARITIES, RARITY, rarityIndex } from "@/game/data/core";
+import { XMAS_HORSE_CHANCE, XMAS_SUMMON_COST } from "@/game/data/economy";
 import { HORSE } from "@/game/data/horses";
-import { REGIONS } from "@/game/data/world";
+import { NOEL_REGION, REGIONS } from "@/game/data/world";
 import { PITY, SUMMON_COST, portalRates } from "@/game/logic/progression";
 import { isUnlocked, type SummonResult } from "@/game/logic/snapshot";
 import { useGame } from "@/game/store";
@@ -15,10 +16,20 @@ import { Bar, Button, ElementTag, Icon, Modal, Panel, RarityTag, Title, cx, nf }
 
 function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }) {
   const region = REGIONS.find((r) => r.key === banner);
+  const noel = banner === "noel";
   const rates = portalRates(region?.luck);
   return (
     <Modal onClose={onClose} label="Probabilités">
       <Title icon="portal">Probabilités</Title>
+      {noel && (
+        <ul className="mt-3 grid gap-2">
+          <li className="flex items-center gap-3">
+            <RarityTag rarity="xmas" className="w-28 justify-center" />
+            <Bar value={Math.sqrt(XMAS_HORSE_CHANCE * 100)} max={7.2} color={RARITY.xmas.color} height={12} className="flex-1" />
+            <b className="pixel w-20 text-right text-lg text-[#ffb3c1]">{(XMAS_HORSE_CHANCE * 100).toLocaleString("fr-FR")} %</b>
+          </li>
+        </ul>
+      )}
       <ul className="mt-3 grid gap-2">
         {RARITIES.filter((r) => r !== "xmas").map((r) => (
           <li key={r} className="flex items-center gap-3">
@@ -29,8 +40,9 @@ function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }
         ))}
       </ul>
       <div className="mt-4 grid gap-1.5 text-sm text-mist">
-        <p>Dix invocations garantissent au moins un cheval <b className="text-[#c58bff]">Épique</b>.</p>
-        <p>Un <b className="text-gold">Légendaire</b> ou mieux est assuré au bout de {PITY.legendaire} appels, un <b className="text-[#ff7a90]">Mythique</b> ou mieux au bout de {PITY.mythique}.</p>
+        {noel && <p>Chaque appel du portail de Noël offre <b className="text-[#ffb3c1]">{XMAS_HORSE_CHANCE * 100} %</b> de chance de faire venir <b>Christophe</b> ou <b>Reindeer</b> ; en ×10, un cheval de Noël est garanti.</p>}
+        {!noel && <p>Dix invocations garantissent au moins un cheval <b className="text-[#c58bff]">Épique</b>.</p>}
+        {!noel && <p>Un <b className="text-gold">Légendaire</b> ou mieux est assuré au bout de {PITY.legendaire} appels, un <b className="text-[#ff7a90]">Mythique</b> ou mieux au bout de {PITY.mythique}.</p>}
         {region?.luck && <p className="text-[#8df08f]">Portail de monde rare : les hautes raretés y sont plus fréquentes.</p>}
         {region && <p>Dans ce portail, les chevaux de la région {region.name} sont privilégiés deux fois sur trois à rareté égale.</p>}
         <p>Chaque doublon sert à la fusion et renforce le cheval déjà obtenu.</p>
@@ -39,7 +51,7 @@ function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }
   );
 }
 
-function Summary({ results, onClose, onAgain, canAgain }: { results: SummonResult[]; onClose: () => void; onAgain: () => void; canAgain: boolean }) {
+function Summary({ results, onClose, onAgain, canAgain, noel = false }: { results: SummonResult[]; onClose: () => void; onAgain: () => void; canAgain: boolean; noel?: boolean }) {
   return (
     <div className="a-fade absolute inset-0 z-40 flex overflow-y-auto bg-[#0a0520c7] p-3">
       <div className="m-auto grid place-items-center gap-5 tall:gap-3 short:gap-2">
@@ -62,7 +74,7 @@ function Summary({ results, onClose, onAgain, canAgain }: { results: SummonResul
         </div>
         <div className="sticky bottom-0 flex flex-wrap justify-center gap-3 tall:gap-2">
           <Button tone="dark" size="lg" className="tall:!px-2.5 tall:!text-xl" onClick={onClose}>Retour au portail</Button>
-          <Button tone="gold" size="lg" className="tall:!px-2.5 tall:!text-xl" disabled={!canAgain} onClick={onAgain}>Encore <Icon name="gem" size={24} /> {SUMMON_COST[results.length > 1 ? 10 : 1]}</Button>
+          <Button tone="gold" size="lg" className="tall:!px-2.5 tall:!text-xl" disabled={!canAgain} onClick={onAgain}>Encore {noel ? <><Icon name="gift" size={24} /> {XMAS_SUMMON_COST[results.length > 1 ? 10 : 1]}</> : <><Icon name="gem" size={24} /> {SUMMON_COST[results.length > 1 ? 10 : 1]}</>}</Button>
         </div>
       </div>
     </div>
@@ -78,10 +90,11 @@ export function SummonScreen() {
   const [view, setView] = useState<{ mode: SummonMode; index: number }>({ mode: "idle", index: -1 });
   const [results, setResults] = useState<SummonResult[]>([]);
   const [rates, setRates] = useState(false);
-  const banners = [{ key: "ancestral", name: "Ancestral", color: "#a98bff" }, ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent }))];
+  const banners = [{ key: "ancestral", name: "Ancestral", color: "#a98bff" }, ...(p.xmasActive ? [{ key: "noel", name: "Noël", color: "#ff5a6e" }] : []), ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent }))];
   const [banner, setBanner] = useState(focus && banners.some((b) => b.key === focus) ? focus : "ancestral");
+  const isNoel = banner === "noel" && p.xmasActive;
   const region = REGIONS.find((r) => r.key === banner);
-  const stars = region ? region.horses : ["genesia", "nebula", "prismalia", "andromede"];
+  const stars = isNoel ? ["christophe", "reindeer"] : region ? region.horses : ["genesia", "nebula", "prismalia", "andromede"];
 
   useEffect(() => {
     const scene = new SummonScene(canvasRef.current!, { onMode: (mode, index) => setView({ mode, index }) });
@@ -98,9 +111,11 @@ export function SummonScreen() {
     };
   }, []);
 
+  const worldBackdrop = isNoel ? NOEL_REGION.background : region?.background;
+  const worldAccent = isNoel ? NOEL_REGION.accent : region?.accent;
   useEffect(() => {
-    sceneRef.current?.setWorld(region ? { background: region.background, accent: region.accent } : null);
-  }, [region]);
+    sceneRef.current?.setWorld(worldBackdrop ? { background: worldBackdrop, accent: worldAccent ?? "#a98bff" } : null);
+  }, [worldBackdrop, worldAccent]);
 
   const summon = async (count: 1 | 10) => {
     const r = await act<{ results: SummonResult[] }>("summon", { banner, count });
@@ -161,8 +176,8 @@ export function SummonScreen() {
               })}
             </div>
             <Panel className="hidden w-72 flat:block short:w-60">
-              <h2 className="pixel text-xl font-bold leading-tight text-cream">{region ? region.name : "Portail Ancestral"}</h2>
-              <p className="mb-2 text-sm text-mist">{region?.luck ? `Monde ${RARITY[region.rarity].label.toLowerCase()} : hautes raretés plus fréquentes` : region ? "Chevaux favorisés par ce portail" : "Tous les chevaux du monde peuvent répondre à l'appel"}</p>
+              <h2 className="pixel text-xl font-bold leading-tight text-cream">{isNoel ? "Portail de Noël" : region ? region.name : "Portail Ancestral"}</h2>
+              <p className="mb-2 text-sm text-mist">{isNoel ? "Christophe ou Reindeer à chaque appel (25 %) — un cheval de Noël garanti en ×10 !" : region?.luck ? `Monde ${RARITY[region.rarity].label.toLowerCase()} : hautes raretés plus fréquentes` : region ? "Chevaux favorisés par ce portail" : "Tous les chevaux du monde peuvent répondre à l'appel"}</p>
               <div className="flex gap-2">
                 {stars.map((k) => {
                   const known = p.horses.some((h) => h.key === k);
@@ -174,19 +189,30 @@ export function SummonScreen() {
                   );
                 })}
               </div>
-              <div className="mt-4 grid gap-2.5 text-xs">
-                <div><span className="mb-1 flex justify-between"><b className="text-gold">Légendaire garanti</b><span>{p.pity.legendaire}/{PITY.legendaire}</span></span><Bar value={p.pity.legendaire} max={PITY.legendaire} color="#ffb52e" height={8} /></div>
-                <div><span className="mb-1 flex justify-between"><b className="text-[#ff7a90]">Mythique garanti</b><span>{p.pity.mythique}/{PITY.mythique}</span></span><Bar value={p.pity.mythique} max={PITY.mythique} color="#ff4d6d" height={8} /></div>
-              </div>
+              {isNoel ? (
+                <div className="mt-4 grid gap-2.5 text-xs">
+                  <span className="flex items-center gap-1.5 text-sm text-[#ffb3c1]"><Icon name="gift" size={24} /><b className="pixel text-base">{nf(p.xmasTickets)} tickets cadeaux</b></span>
+                  <p className="text-sm text-mist">Gagnez des tickets dans le Village de Sucre d&apos;Orge.</p>
+                </div>
+              ) : (
+                <div className="mt-4 grid gap-2.5 text-xs">
+                  <div><span className="mb-1 flex justify-between"><b className="text-gold">Légendaire garanti</b><span>{p.pity.legendaire}/{PITY.legendaire}</span></span><Bar value={p.pity.legendaire} max={PITY.legendaire} color="#ffb52e" height={8} /></div>
+                  <div><span className="mb-1 flex justify-between"><b className="text-[#ff7a90]">Mythique garanti</b><span>{p.pity.mythique}/{PITY.mythique}</span></span><Bar value={p.pity.mythique} max={PITY.mythique} color="#ff4d6d" height={8} /></div>
+                </div>
+              )}
             </Panel>
           </div>
           <div className="grid shrink-0 place-items-center gap-2">
             <div className="flex flex-wrap items-end justify-center gap-3">
-              <Button tone="violet" size="lg" disabled={p.gems < SUMMON_COST[1]} onClick={() => void summon(1)}>Invoquer ×1 <span className="flex items-center gap-1 text-gold"><Icon name="gem" size={24} />{SUMMON_COST[1]}</span></Button>
-              <Button tone="gold" size="lg" className="shiny" disabled={p.gems < SUMMON_COST[10]} onClick={() => void summon(10)}>Invoquer ×10 <span className="flex items-center gap-1"><Icon name="gem" size={24} />{SUMMON_COST[10]}</span></Button>
+              <Button tone="violet" size="lg" disabled={isNoel ? p.xmasTickets < XMAS_SUMMON_COST[1] : p.gems < SUMMON_COST[1]} onClick={() => void summon(1)}>Invoquer ×1 <span className="flex items-center gap-1 text-gold"><Icon name={isNoel ? "gift" : "gem"} size={24} />{isNoel ? XMAS_SUMMON_COST[1] : SUMMON_COST[1]}</span></Button>
+              <Button tone="gold" size="lg" className="shiny" disabled={isNoel ? p.xmasTickets < XMAS_SUMMON_COST[10] : p.gems < SUMMON_COST[10]} onClick={() => void summon(10)}>Invoquer ×10 <span className="flex items-center gap-1"><Icon name={isNoel ? "gift" : "gem"} size={24} />{isNoel ? XMAS_SUMMON_COST[10] : SUMMON_COST[10]}</span></Button>
               <Button tone="dark" onClick={() => setRates(true)}>Probabilités</Button>
             </div>
-            <p className="outlined-sm text-center text-sm text-cream short:hidden">{p.gems < SUMMON_COST[1] ? "Il vous manque des gemmes : missions, premières victoires et succès en offrent." : `Dix appels d'un coup : un Épique au moins, et 100 gemmes économisées. Réserve : ${nf(p.gems)}`}</p>
+            <p className="outlined-sm text-center text-sm text-cream short:hidden">{isNoel
+              ? p.xmasTickets < XMAS_SUMMON_COST[1]
+                ? "Il vous manque des tickets cadeaux : combattez dans le Village de Sucre d'Orge pour en gagner."
+                : `Un cheval de Noël garanti en ×10. Réserve : ${nf(p.xmasTickets)} tickets cadeaux`
+              : p.gems < SUMMON_COST[1] ? "Il vous manque des gemmes : missions, premières victoires et succès en offrent." : `Dix appels d'un coup : un Épique au moins, et 100 gemmes économisées. Réserve : ${nf(p.gems)}`}</p>
           </div>
         </div>
       )}
@@ -216,7 +242,7 @@ export function SummonScreen() {
       )}
 
       {mode === "summary" && results.length > 0 && (
-        <Summary results={results} canAgain={p.gems >= SUMMON_COST[results.length > 1 ? 10 : 1]} onClose={() => sceneRef.current?.reset()} onAgain={() => void summon(results.length > 1 ? 10 : 1)} />
+        <Summary results={results} noel={isNoel} canAgain={isNoel ? p.xmasTickets >= XMAS_SUMMON_COST[results.length > 1 ? 10 : 1] : p.gems >= SUMMON_COST[results.length > 1 ? 10 : 1]} onClose={() => sceneRef.current?.reset()} onAgain={() => void summon(results.length > 1 ? 10 : 1)} />
       )}
       {rates && <RatesModal banner={banner} onClose={() => setRates(false)} />}
     </>

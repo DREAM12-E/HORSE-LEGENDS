@@ -330,7 +330,7 @@ export function UpgradeScreen() {
       </Panel>
       <Panel className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="h-[380px] lg:h-auto lg:min-h-0 lg:flex-1">
-          <HorseStage key={h.key} def={def} stage={h.stage} height="100%">
+          <HorseStage key={h.key} def={def} stage={h.stage} height="100%" festive={p.xmasActive}>
             <div className="absolute left-3 top-3 grid justify-items-start gap-1">
               <RarityTag rarity={def.rarity} />
               <span className="bg-[#120a2ecc] pr-2"><ElementTag element={def.element} /></span>

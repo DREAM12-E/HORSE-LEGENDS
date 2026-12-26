@@ -433,6 +433,18 @@ export class LocalPlayerSession {
     if (currency === "coins") this.data.counters.earned += Math.round(amount);
   }
 
+  /** Tickets cadeaux de l'événement XMAS DAYS : gagnés dans le Village de Sucre d'Orge. */
+  earnXmasTickets(amount: number): void {
+    this.data.xmasTickets = Math.min(2_000_000_000, (this.data.xmasTickets ?? 0) + Math.max(0, Math.round(amount)));
+  }
+
+  spendXmasTickets(amount: number): void {
+    if ((this.data.xmasTickets ?? 0) < amount) {
+      throw new GameError(`Il manque des tickets cadeaux : il en faut ${amount.toLocaleString("fr-FR")}.`);
+    }
+    this.data.xmasTickets = (this.data.xmasTickets ?? 0) - amount;
+  }
+
   useItem(key: ItemKey, quantity: number, label: string): void {
     if (this.data.items[key] < quantity) throw new GameError(`Il manque des ressources : ${label}.`);
     this.data.items[key] -= quantity;

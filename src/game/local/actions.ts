@@ -5,10 +5,10 @@
  */
 import { z } from "zod";
 import { rarityIndex, TEAM_SIZE, type Rarity } from "@/game/data/core";
-import { ACHIEVEMENTS, DAILY_BONUS, DAILY_QUESTS, GEAR_MAX_LEVEL, ITEM, SHOP, SLOTS, xmasEventActive } from "@/game/data/economy";
+import { ACHIEVEMENTS, DAILY_BONUS, DAILY_QUESTS, GEAR_MAX_LEVEL, ITEM, SHOP, SLOTS, XMAS_HORSE_CHANCE, XMAS_SUMMON_COST, xmasEventActive } from "@/game/data/economy";
 import { HORSE, applyCustomHorseDefs, builtinHorseDef, sanitizeHorseDef, slugifyHorseKey, type HorseDef } from "@/game/data/horses";
 import { verifyAdminCode } from "@/game/admin-auth";
-import { BOSS_DIFFICULTY, buildRun, recommendedFor, type GameMode } from "@/game/data/mechanics";
+import { BOSS_DIFFICULTY, buildRun, recommendedFor, xmasTicketsFor, type GameMode } from "@/game/data/mechanics";
 import { ENEMY, REGION, REGIONS, STAGES_PER_REGION } from "@/game/data/world";
 import {
   FUSION_COST, IDLE_CAP_HOURS, MAX_STARS, PITY, SKILL_MAX, SUMMON_COST, evolveCost, gearBonus, gearCost, gearValue, idleRate, isMaxLevel, levelCap, passiveValue,
@@ -82,6 +82,21 @@ function removeOwnedHorse(me: LocalPlayerSession, key: string): void {
 export const ACTIONS = {
   /* --------------------------------------------------------- Invocation */
   summon: action(z.object({ banner: z.string(), count: z.union([z.literal(1), z.literal(10)]) }), (me, { banner, count }) => {
+    if (banner === "noel") {
+      // Portail de l'événement XMAS DAYS : payé en tickets cadeaux, chevaux de Noël en vedette.
+      if (!xmasEventActive(me.data.xmasOverride)) throw new GameError("L'événement XMAS DAYS n'est pas actif.");
+      me.spendXmasTickets(XMAS_SUMMON_COST[count]);
+      const results: SummonResult[] = [];
+      for (let i = 0; i < count; i++) {
+        const forced = count === 10 && i === 9 && results.every((r) => r.rarity !== "xmas");
+        const isXmas = forced || random() < XMAS_HORSE_CHANCE;
+        const rarity: Rarity = isXmas ? "xmas" : rollRarity(random, "commun");
+        const horse = me.pickHorse(rarity, isXmas ? ["christophe", "reindeer"] : []);
+        results.push({ horse, rarity, ...me.addHorse(horse) });
+      }
+      me.bump("summons", count);
+      return { results };
+    }
     const region = REGION[banner];
     if (banner !== "ancestral" && !region) throw new GameError("Portail inconnu.");
     if (region && !isUnlocked(me, REGIONS.indexOf(region), 1)) throw new GameError("Ce portail est encore scellé.");
@@ -118,7 +133,7 @@ export const ACTIONS = {
   /* ------------------------------------------------------------- Combats */
   startRun: action(
     z.object({
-      mode: z.enum(["histoire", "infini", "boss", "defi"]),
+      mode: z.enum(["histoire", "infini", "boss", "defi", "noel"]),
       stage: z.number().int().min(1).max(REGIONS.length * STAGES_PER_REGION).optional(),
       boss: z.number().int().min(0).max(REGIONS.length - 1).optional(),
       difficulty: z.number().int().min(1).max(3).optional(),
@@ -128,7 +143,7 @@ export const ACTIONS = {
       if (!team.length) throw new GameError("Placez au moins un cheval dans l'équipe.");
       const day = today();
       const front = frontier(me);
-      const stage = input.mode === "histoire" ? input.stage ?? Math.min(REGIONS.length * STAGES_PER_REGION, front + 1) : 0;
+      const stage = input.mode === "histoire" ? input.stage ?? Math.min(REGIONS.length * STAGES_PER_REGION, front + 1) : input.mode === "noel" ? Math.max(1, Math.min(STAGES_PER_REGION, input.stage ?? 1)) : 0;
       const run = buildRun(input.mode, {
         stage: stage || undefined,
         tier: me.records.endless.tier,
@@ -157,6 +172,10 @@ export const ACTIONS = {
       if (input.mode === "defi") {
         if (me.records.daily === day) throw new GameError("Le défi du jour est déjà relevé. Revenez demain.");
         if (clearedCount(me) < 3) throw new GameError("Remportez trois étapes d'histoire pour débloquer le Défi du Jour.");
+      }
+      if (input.mode === "noel") {
+        if (!xmasEventActive(me.data.xmasOverride)) throw new GameError("L'événement XMAS DAYS n'est pas actif.");
+        if (stage > 1 && !me.progress[progressKey("noel", stage - 1)]) throw new GameError("Terminez d'abord l'étape précédente du Village de Sucre d'Orge.");
       }
       const params = { stage, boss: input.boss ?? 0, difficulty: input.difficulty ?? 1, day };
       const battle = me.startBattleRecord({ regionKey: run.region.key, stage, mode: input.mode, params, team });
@@ -250,6 +269,25 @@ export const ACTIONS = {
         if (first && inRegion === STAGES_PER_REGION) {
           const key = region.trophy;
           outcome.firstClear.push({ kind: "horse", key, rarity: HORSE[key].rarity, isNew: me.addHorse(key).isNew });
+        }
+      } else if (mode === "noel") {
+        const stage = params.stage || 1;
+        const par = [5, 7, 9, 10].includes(stage) ? 110 : 25 + run.waves.length * 14;
+        const stars = 1 + (input.alive >= battle.team.length ? 1 : 0) + (input.time <= par ? 1 : 0);
+        const { first, record } = me.recordStage("noel", stage, stars, Math.round(input.time));
+        outcome.stars = stars;
+        outcome.bestStars = record.stars;
+        outcome.firstClear = first ? me.grant(rw.first) : [];
+        const tickets = xmasTicketsFor(stage, first);
+        me.earnXmasTickets(tickets);
+        outcome.firstClear.push({ kind: "xmasTicket", amount: tickets });
+        if (first) {
+          // Événements spéciaux : Christophe et Reindeer ne sont offerts que s'ils ne sont pas déjà possédés.
+          const missing = stage === 5 ? ["christophe"] : stage === 7 ? ["reindeer"] : stage === STAGES_PER_REGION ? ["christophe", "reindeer"] : [];
+          for (const key of missing) {
+            if (!me.horses.has(key)) outcome.firstClear.push({ kind: "horse", key, rarity: HORSE[key].rarity, isNew: me.addHorse(key).isNew });
+          }
+          if (stage === 5 || stage === 7 || stage === STAGES_PER_REGION) me.bump("bosses", 1);
         }
       } else {
         outcome.firstClear = me.grant(rw.first);

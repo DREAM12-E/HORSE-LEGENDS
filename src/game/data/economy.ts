@@ -176,6 +176,10 @@ export function xmasEventActive(override: XmasOverride | undefined, now = new Da
   if (override === "off") return false;
   return xmasInWindow(now);
 }
+/** Coût du portail XMAS DAYS, en tickets cadeaux. */
+export const XMAS_SUMMON_COST = { 1: 10, 10: 90 } as const;
+/** Chance qu'un appel du portail XMAS DAYS donne un cheval de Noël (Christophe ou Reindeer). */
+export const XMAS_HORSE_CHANCE = 0.25;
 
 /* ------------------------------------------------------------------ Succès */
 export type AchievementMetric = CounterKey | "collection" | "regions" | "bestLevel" | "stars" | "reactions" | "counters" | "galops" | "endless" | "bossRush";

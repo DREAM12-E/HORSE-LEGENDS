@@ -73,6 +73,7 @@ export interface PlayerSnapshot {
 
 export type GrantedReward =
   | { kind: "coins" | "gems" | "tokens"; amount: number }
+  | { kind: "xmasTicket"; amount: number }
   | { kind: "item"; key: ItemKey; amount: number }
   | { kind: "gear"; id: number; slot: Slot; rarity: GearRarity; roll: number; relic?: RelicKey | null }
   | { kind: "horse"; key: string; rarity: Rarity; isNew: boolean };

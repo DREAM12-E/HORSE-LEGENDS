@@ -137,12 +137,12 @@ export function BattleScreen({ run }: { run: BattleRef }) {
     const waves = enemySpecs(spec);
     const jobs = [
       ...allies.map((a) => () => loadAll("horse", a.key, a.stage)),
-      ...[...new Set(waves.flat().map((w) => w.key))].map((key) => () => loadAll("beast", key, 0, ALL_ANIMS)),
+      ...[...new Set(waves.flat().flatMap((w) => [w.key, ...(w.transform ? [w.transform.key] : [])]))].map((key) => () => loadAll("beast", key, 0, ALL_ANIMS)),
     ];
     let done = 0;
     let id = 0;
     let freeze = 0;
-    audio.music(spec.waves.some((w) => w.some((u) => ENEMY[u.enemy].boss)) ? "boss" : "battle");
+    audio.music(spec.waves.some((w) => w.some((u) => ENEMY[u.enemy].boss || ENEMY[u.enemy].transform)) ? "boss" : "battle");
 
     const start = async () => {
       const [backdrop] = await Promise.all([
@@ -437,10 +437,12 @@ function Results({ won, mvp, outcome, run, onRetry }: { onRetry: () => void; won
   const recruit = loot.find((l) => l.kind === "horse");
   const stage = run.params.stage;
   const nextStory = run.mode === "histoire" && won && stage < REGIONS.length * STAGES_PER_REGION ? stage + 1 : null;
+  const nextNoel = run.mode === "noel" && won && stage > 0 && stage < STAGES_PER_REGION ? stage + 1 : null;
   const again =
     run.mode === "infini" ? { label: won ? `Palier ${outcome.records.endless.tier}` : "Repartir du palier 1", run: () => void enterRun("infini") }
     : run.mode === "boss" ? { label: "Assaut suivant", run: () => void enterRun("boss", { boss: run.params.boss, difficulty: run.params.difficulty }) }
     : run.mode === "defi" ? { label: "Retour aux modes", run: () => { leaveBattle(); go("aventure"); } }
+    : nextNoel ? { label: "Étape suivante", run: () => void enterRun("noel", { stage: nextNoel }) }
     : nextStory ? { label: "Étape suivante", run: () => void enterRun("histoire", { stage: nextStory }) } : null;
   return (
     <div className="a-fade absolute inset-0 z-30 grid place-items-center overflow-hidden bg-[#0a0520d9] p-3">
@@ -449,7 +451,7 @@ function Results({ won, mvp, outcome, run, onRetry }: { onRetry: () => void; won
         <div className="grid place-items-center gap-1 text-center">
           <span className="pixel text-lg" style={{ color: MODE[run.mode].color }}>{MODE[run.mode].name} · {run.label}</span>
           <h2 className={cx("pixel text-6xl font-bold tall:text-5xl short:text-4xl", won ? "gilded" : "outlined text-[#a9b7d6]")}>{won ? "Victoire !" : "Défaite"}</h2>
-          {run.mode === "histoire" && won ? (
+          {(run.mode === "histoire" || run.mode === "noel") && won ? (
             <span className="flex">{[1, 2, 3].map((s) => <Icon key={s} name={outcome.stars >= s ? "star" : "star-off"} size={72} className="a-stamp tall:-my-1.5 short:-my-3" style={{ animationDelay: `${s * 180}ms` }} />)}</span>
           ) : run.mode === "infini" ? (
             <span className="pixel text-xl text-[#c79dff]">{won ? `Palier ${outcome.records.endless.tier - 1} franchi — meilleur : ${outcome.records.endless.best}` : `Retour au palier 1 · meilleur : ${outcome.records.endless.best}`}</span>

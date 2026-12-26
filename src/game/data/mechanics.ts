@@ -5,7 +5,7 @@
 import { ELEMENT, ELEMENT_BONUS, RARITY, ROLE, STAT_KEYS, elementFactor, rarityIndex, type Element, type Rarity, type Role, type Stats } from "./core";
 import type { Reward } from "./economy";
 import { HORSE, type HorseDef } from "./horses";
-import { ENEMY, REGIONS, STAGES_PER_REGION, type RegionDef } from "./world";
+import { ENEMY, NOEL_REGION, REGIONS, STAGES_PER_REGION, type RegionDef } from "./world";
 
 /* ------------------------------------------------------- 1. Formation */
 export type Row = 0 | 1;
@@ -278,7 +278,7 @@ export function modsFor(rank: number): StageMods {
 export const modsLabel = (m: StageMods) => (m.key === "calme" ? null : `${m.name} — ${m.text}`);
 
 /* --------------------------------------------------------- 6. Modes */
-export type GameMode = "histoire" | "infini" | "boss" | "defi";
+export type GameMode = "histoire" | "infini" | "boss" | "defi" | "noel";
 
 export interface ModeDef {
   key: GameMode;
@@ -293,6 +293,7 @@ export const MODES: readonly ModeDef[] = [
   { key: "infini", name: "Vagues Infinies", icon: "skull", text: "Des vagues sans fin. La chute ramène à la vague 1, mais rien n'est perdu.", color: "#c79dff" },
   { key: "boss", name: "Assaut de Boss", icon: "crown", text: "Les neuf boss des mondes, en trois difficultés.", color: "#ff7a4a" },
   { key: "defi", name: "Défi du Jour", icon: "quest", text: "Un combat modifié chaque jour, récompensé une fois.", color: "#ffd257" },
+  { key: "noel", name: "Noël", icon: "gift", text: "Le Village de Sucre d'Orge : seuls les méchants de Noël y rôdent. Événement XMAS DAYS.", color: "#ff5a6e" },
 ];
 
 export const MODE: Record<GameMode, ModeDef> = Object.fromEntries(MODES.map((m) => [m.key, m])) as Record<GameMode, ModeDef>;
@@ -358,6 +359,8 @@ export interface RunSpec {
   relic: number;
   /** Rang d'équivalence histoire, pour la difficulté et les gains. */
   rank: number;
+  /** Numéro d'étape dans le monde de Noël (mode `noel` uniquement). */
+  stage?: number;
 }
 
 export function buildRun(
@@ -420,6 +423,34 @@ export function buildRun(
       coins: Math.round(2600 * difficulty * 1.35 ** index), xp: Math.round(900 * difficulty * 1.3 ** index),
     };
   }
+  if (mode === "noel") {
+    // Événement XMAS DAYS : uniquement des ennemis de Noël, jamais ceux du jeu normal.
+    const stage = Math.max(1, Math.min(STAGES_PER_REGION, opts.stage ?? 1));
+    const u = (enemy: string, elite = false): WaveUnitRef => ({ enemy, elite });
+    const waves: WaveUnitRef[][] = [
+      [[u("husky-noel"), u("husky-noel")], [u("husky-noel"), u("phoque-noel")]],
+      [[u("loup-arctique-noel"), u("hibou-noel")], [u("phoque-noel"), u("loup-arctique-noel"), u("husky-noel")]],
+      [[u("phoque-noel"), u("hibou-noel")], [u("husky-noel", true), u("phoque-noel"), u("hibou-noel")]],
+      [[u("loup-arctique-noel"), u("hibou-noel"), u("phoque-noel")], [u("loup-arctique-noel", true), u("hibou-noel")]],
+      [[u("husky-noel"), u("loup-arctique-noel")], [u("ours-polaire-noel"), u("phoque-noel")]],
+      [[u("hibou-noel"), u("hibou-noel"), u("phoque-noel")], [u("loup-arctique-noel", true), u("hibou-noel"), u("husky-noel")]],
+      [[u("husky-noel"), u("hibou-noel")], [u("cerf-noel"), u("loup-arctique-noel")]],
+      [[u("loup-arctique-noel"), u("phoque-noel"), u("hibou-noel")], [u("husky-noel", true), u("loup-arctique-noel", true), u("phoque-noel")]],
+      [[u("husky-noel"), u("phoque-noel")], [u("loup-arctique-noel"), u("hibou-noel")], [u("mammouth-noel")]],
+      [[u("hibou-noel"), u("husky-noel")], [u("rouge-gorge-geant"), u("phoque-noel")]],
+    ][stage - 1];
+    const bossStage = stage === 5 || stage === 7 || stage === 9 || stage === 10;
+    // La difficulté suit l'avancée dans l'histoire : l'événement reste jouable à tout niveau.
+    const rank = Math.min(68, Math.max(4, Math.min(59, opts.frontier ?? 4)) + (stage - 1));
+    const g = 1.07 ** rank;
+    return {
+      mode, region: NOEL_REGION, label: `Noël ${stage} · ${NOEL_REGION.stages[stage - 1]}`, waves, scale: enemyScaleAt(rank), mods: modsFor(rank), rank, stage,
+      reward: { gems: 40 + stage * 10, tokens: bossStage ? 18 : stage % 2 ? 6 : 4, ...(stage % 3 === 0 ? { items: { essence: 2 } } : {}), ...(bossStage ? { gear: { count: 1, min: "epique" } as const } : {}) },
+      relic: stage === STAGES_PER_REGION ? 1.5 : 0,
+      coins: Math.round((300 * g * (bossStage ? 2 : 1)) / 10) * 10,
+      xp: Math.round(120 * 1.075 ** rank * (bossStage ? 2 : 1)),
+    };
+  }
   const day = opts.day ?? new Date().toISOString().slice(0, 10);
   const d = dailyChallenge(day, opts.frontier);
   const rank = d.rank;
@@ -435,6 +466,12 @@ export function buildRun(
     relic: 1,
     coins: 12000, xp: 2600,
   };
+}
+
+/** Tickets cadeaux gagnés par une victoire dans le Village de Sucre d'Orge. */
+export function xmasTicketsFor(stage: number, firstClear: boolean): number {
+  const base = [6, 8, 10, 12, 20, 14, 22, 16, 26, 30][Math.max(0, Math.min(STAGES_PER_REGION - 1, stage - 1))];
+  return firstClear ? base : Math.max(3, Math.round(base * 0.45));
 }
 
 /** Montée en force des ennemis : vive au début, puis régulière. */

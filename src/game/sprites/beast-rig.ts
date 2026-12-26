@@ -7,6 +7,11 @@ import { createImage, type PixelImage } from "./pixels";
 import { track } from "./horse-anims";
 
 export interface BeastConfig {
+  /**
+   * Corps entier d'un seul tenant : aucun découpage tête/pattes/ailes, le sprite
+   * bouge en bloc. Réservé aux dessins à préserver au pixel près (ennemis de Noël).
+   */
+  simple?: boolean;
   /** Hauteur (y) sous laquelle commencent les pattes. */
   belly: number;
   head: { pivot: Pt; x0: number; x1: number; yMax: number; crown?: { y0: number; y1: number; x: number }; top?: boolean };
@@ -39,6 +44,7 @@ interface BeastLeg {
 
 export interface BeastPuppet {
   config: BeastConfig;
+  simple?: boolean;
   cell: number;
   base: number;
   center: number;
@@ -62,6 +68,11 @@ export function buildBeastPuppet(img: PixelImage, config: BeastConfig): BeastPup
         minX = Math.min(minX, x);
         maxX = Math.max(maxX, x);
       }
+
+  if (config.simple) {
+    const body = buildLayer(img, 1, () => [1]);
+    return { config, simple: true, cell: w, base, center: (minX + maxX) / 2, body, legs: [], wingNear: null, wingFar: null };
+  }
 
   // Détection des pattes : segments opaques sur une ligne située au tiers bas.
   const row = Math.round(base - (base - config.belly) * 0.36);
@@ -153,6 +164,10 @@ export function renderBeast(p: BeastPuppet, pose: BeastPose): PixelImage {
     center + pose.x + c * (a[4] - center) - s * (a[5] - ty),
     ty + pose.y + s * (a[4] - center) + c * (a[5] - ty),
   ];
+  if (p.simple) {
+    if (p.body) drawLayer(out, p.body, [root], pad[0], pad[1]);
+    return out;
+  }
   const spin = (pivot: Pt, deg: number): Affine => {
     const r = rigid(pivot, pivot, deg * RAD);
     return [
