@@ -43,26 +43,21 @@ export function HorseAura({
     }));
   }, [spec, burst]);
 
-  /** Inclinaison des anneaux : légère variation propre au cheval (graine). */
-  const mainRx = burst ? 58 : 62 + (spec.seed % 5);
-  /** Motifs répartis sur l'anneau externe (SVG 200×100), propres à l'élément. */
+  /** Perspective du sol (constante) : légère variation propre au cheval (graine). */
+  const spinRx = burst ? 74 : 75 + (spec.seed % 5);
+  /** Motifs répartis sur l'anneau externe (SVG cercle 200×200), propres à l'élément. */
   const ticks = useMemo(() => {
     const base: Record<string, number> = { braises: 18, flocons: 16, petales: 16, etincelles: 18, halo: 20, brume: 0, guirlande: 0 };
     const n = (base[spec.kind] ?? 0) + (spec.seed % 4);
     const rnd = seeded(spec.seed * 57 + 11);
     return Array.from({ length: n }, (_, i) => {
       const t = (i / Math.max(1, n)) * Math.PI * 2 + (rnd() - 0.5) * 0.1;
-      let dx = 96 * Math.cos(t);
-      let dy = 48 * Math.sin(t);
-      const norm = Math.hypot(dx, dy) || 1;
-      dx /= norm;
-      dy /= norm;
       return {
         x: 100 + 96 * Math.cos(t),
-        y: 50 + 48 * Math.sin(t),
-        dx,
-        dy,
-        tangent: (Math.atan2(48 * Math.cos(t), -96 * Math.sin(t)) * 180) / Math.PI,
+        y: 100 + 96 * Math.sin(t),
+        dx: Math.cos(t),
+        dy: Math.sin(t),
+        tangent: (t * 180) / Math.PI + 90,
         tDeg: (t * 180) / Math.PI,
         size: 0.85 + rnd() * 0.4,
       };
@@ -79,19 +74,21 @@ export function HorseAura({
         className="aura-glow absolute bottom-[2%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
         style={{ background: `radial-gradient(ellipse, ${spec.colors[0]}aa, ${spec.colors[1]}55 45%, transparent 72%)` }}
       />
-      {/* Anneaux concentriques à plat sur le sol, en perspective */}
+      {/* Anneaux concentriques : cercles tournant dans le plan du sol (jamais penchés) */}
       {Array.from({ length: spec.rings }, (_, i) => (
         <span
           key={i}
-          className="absolute top-[91%] left-1/2 aspect-[2/1] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
+          className="aura-ring absolute top-[91%] left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
           style={
             {
               width: `${ringSize(i, spec.rings)}%`,
               borderColor: spec.colors[i % spec.colors.length],
               borderStyle: i === 1 ? "dashed" : "solid",
               boxShadow: `0 0 ${burst ? 22 : 12}px ${spec.colors[i % spec.colors.length]}99, inset 0 0 ${burst ? 18 : 10}px ${spec.colors[i % spec.colors.length]}55`,
+              animationDuration: `${i % 2 ? spec.spinInner : spec.spinOuter}s`,
+              animationDirection: i % 2 ? "reverse" : "normal",
               opacity: 0.95 - i * 0.22,
-              transform: `rotateX(${mainRx}deg)`,
+              ["--aura-rx" as string]: `${spinRx}deg`,
             } as CSSProperties
           }
         />
@@ -99,19 +96,21 @@ export function HorseAura({
       {/* Motifs de l'anneau externe, propres à l'élément (ils tournent avec lui) */}
       {spec.kind !== "guirlande" && (
         <span
-          className="absolute top-[91%] left-1/2 aspect-[2/1] -translate-x-1/2 -translate-y-1/2"
+          className="aura-ring absolute top-[91%] left-1/2 aspect-square -translate-x-1/2 -translate-y-1/2"
           style={
             {
               width: `${ringSize(spec.rings - 1, spec.rings)}%`,
-              transform: `rotateX(${mainRx}deg)`,
+              animationDuration: `${(spec.rings - 1) % 2 ? spec.spinInner : spec.spinOuter}s`,
+              animationDirection: (spec.rings - 1) % 2 ? "reverse" : "normal",
+              ["--aura-rx" as string]: `${spinRx}deg`,
             } as CSSProperties
           }
         >
-          <svg viewBox="0 0 200 100" className="h-full w-full" style={{ overflow: "visible" }}>
+          <svg viewBox="0 0 200 200" className="h-full w-full" style={{ overflow: "visible" }}>
             {spec.kind === "brume" ? (
               <>
-                <ellipse cx="100" cy="50" rx="97" ry="48.5" fill="none" stroke={spec.colors[0]} strokeWidth="2.6" strokeDasharray="16 12" opacity="0.8" />
-                <ellipse cx="100" cy="50" rx="88" ry="44" fill="none" stroke={spec.colors[0]} strokeWidth="2" strokeDasharray="8 14" strokeDashoffset="18" opacity="0.55" />
+                <ellipse cx="100" cy="100" rx="97" ry="97" fill="none" stroke={spec.colors[0]} strokeWidth="2.6" strokeDasharray="16 12" opacity="0.8" />
+                <ellipse cx="100" cy="100" rx="88" ry="88" fill="none" stroke={spec.colors[0]} strokeWidth="2" strokeDasharray="8 14" strokeDashoffset="18" opacity="0.55" />
               </>
             ) : (
               ticks.map((tk, i) => {
