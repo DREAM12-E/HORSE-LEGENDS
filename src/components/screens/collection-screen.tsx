@@ -7,7 +7,7 @@ import { describePassive, describeSkill, horsePower, horseStats, teamPower } fro
 import { useGame } from "@/game/store";
 import { asset } from "@/game/assets";
 import { XmasDecor } from "../horse-aura";
-import { HorseCard, HorseStage, RoleTag, StatList, SynergyStrip, TalentTags, XMAS_BG, regionOf } from "../horse-parts";
+import { HorseCard, HorseStage, RoleTag, StatList, SynergyStrip, TalentTags, regionOf } from "../horse-parts";
 import { HorseName, isFestiveHorse } from "../horse-name";
 import { Portrait } from "../sprites";
 import { Button, ElementTag, Icon, Modal, Panel, RarityTag, Stars, Tabs, Title, cx, nf } from "../ui/kit";
@@ -52,16 +52,9 @@ function Detail({ id }: { id: string }) {
   const p = useGame((s) => s.player)!;
   const { act, go } = useGame.getState();
   const def = HORSE[id];
-  // Fiche d'un cheval XMAS : cadre de Noël autour de toute la fiche, fond rouge marron foncé (en permanence).
+  // Fiche d'un cheval XMAS : le cadre de Noël de l'éleveur l'entoure entièrement (couleurs d'origine conservées).
   const xmas = def.rarity === "xmas";
-  const sheetFrame = xmas && (
-    <div aria-hidden className="pointer-events-none sticky top-0 z-20 -mb-[calc(92cqh-40px)] h-[calc(92cqh-40px)] xl:hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
-    </div>
-  );
-  const sheetClass = cx("grid gap-3", xmas && "px-9 xl:px-12");
-  const sheetStyle = xmas ? { background: XMAS_BG } : undefined;
+  const sheetClass = cx("grid gap-3", xmas && "px-10 xl:px-14");
   const owned = p.horses.find((h) => h.key === id);
   const region = regionOf(id);
   const slot = p.team.indexOf(id);
@@ -78,8 +71,7 @@ function Detail({ id }: { id: string }) {
   };
   if (!owned)
     return (
-      <div className={sheetClass} style={sheetStyle}>
-        {sheetFrame}
+      <div className={sheetClass}>
         <HorseStage def={def} silhouette />
         <div className="flex items-center justify-between gap-2">
           <h3 className="pixel text-3xl font-bold" style={{ color: RARITY[def.rarity].light }}>???</h3>
@@ -92,8 +84,7 @@ function Detail({ id }: { id: string }) {
       </div>
     );
   return (
-    <div className={sheetClass} style={sheetStyle}>
-      {sheetFrame}
+    <div className={sheetClass}>
       <HorseStage key={id} def={def} stage={owned.stage} festive={p.xmasActive}>
         <div className="absolute left-3 top-3 grid justify-items-start gap-1">
           <RarityTag rarity={def.rarity} />
@@ -175,7 +166,7 @@ export function CollectionScreen() {
         </div>
       </Panel>
       {picked && (HORSE[picked].rarity === "xmas" ? (
-        <div className="relative hidden w-[460px] shrink-0 overflow-hidden xl:block" style={{ background: XMAS_BG }}>
+        <div className="frame frame-gold relative hidden w-[460px] shrink-0 overflow-hidden xl:block">
           <div className="h-full overflow-y-auto">
             <Detail id={picked} />
           </div>
@@ -189,9 +180,24 @@ export function CollectionScreen() {
       ))}
       {picked && sheet && (
         <div className="xl:hidden">
-          <Modal onClose={() => setSheet(false)} label={HORSE[picked].name}>
-            <Detail id={picked} />
-          </Modal>
+          {HORSE[picked].rarity === "xmas" ? (
+            <div className="a-fade fixed inset-0 z-50 grid place-items-center bg-[#0a0520cc] p-3" onPointerDown={(e) => e.target === e.currentTarget && setSheet(false)}>
+              <div role="dialog" aria-modal="true" aria-label={HORSE[picked].name} className="a-pop frame frame-panel relative flex max-h-[92cqh] w-full max-w-lg flex-col overflow-hidden">
+                <button type="button" aria-label="Fermer" onClick={() => { audio.play("click"); setSheet(false); }} className="absolute -right-1 -top-1 z-30 p-1 transition hover:scale-110">
+                  <Icon name="close" size={24} />
+                </button>
+                <div className="min-h-0 flex-1 overflow-y-auto p-2">
+                  <Detail id={picked} />
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 z-20 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
+              </div>
+            </div>
+          ) : (
+            <Modal onClose={() => setSheet(false)} label={HORSE[picked].name}>
+              <Detail id={picked} />
+            </Modal>
+          )}
         </div>
       )}
     </div>
