@@ -1,3 +1,7 @@
 node_modules/
 .next/
 *.tsbuildinfo
+# Genere automatiquement par Next.js
+next-env.d.ts
+# Apercus generes a la racine (planches, zooms, cycles) : jamais dans le depot
+/*.png
