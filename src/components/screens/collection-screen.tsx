@@ -5,8 +5,9 @@ import { ELEMENT, RARITIES, RARITY, TEAM_SIZE, type Rarity } from "@/game/data/c
 import { HORSE, HORSES } from "@/game/data/horses";
 import { describePassive, describeSkill, horsePower, horseStats, teamPower } from "@/game/logic/progression";
 import { useGame } from "@/game/store";
+import { asset } from "@/game/assets";
 import { XmasDecor } from "../horse-aura";
-import { HorseCard, HorseStage, RoleTag, StatList, SynergyStrip, TalentTags, regionOf } from "../horse-parts";
+import { HorseCard, HorseStage, RoleTag, StatList, SynergyStrip, TalentTags, XMAS_BG, regionOf } from "../horse-parts";
 import { HorseName, isFestiveHorse } from "../horse-name";
 import { Portrait } from "../sprites";
 import { Button, ElementTag, Icon, Modal, Panel, RarityTag, Stars, Tabs, Title, cx, nf } from "../ui/kit";
@@ -51,6 +52,16 @@ function Detail({ id }: { id: string }) {
   const p = useGame((s) => s.player)!;
   const { act, go } = useGame.getState();
   const def = HORSE[id];
+  // Fiche d'un cheval XMAS : cadre de Noël autour de toute la fiche, fond rouge marron foncé (en permanence).
+  const xmas = def.rarity === "xmas";
+  const sheetFrame = xmas && (
+    <div aria-hidden className="pointer-events-none sticky top-0 z-20 -mb-[calc(92cqh-40px)] h-[calc(92cqh-40px)] xl:hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
+    </div>
+  );
+  const sheetClass = cx("grid gap-3", xmas && "px-9 xl:px-12");
+  const sheetStyle = xmas ? { background: XMAS_BG } : undefined;
   const owned = p.horses.find((h) => h.key === id);
   const region = regionOf(id);
   const slot = p.team.indexOf(id);
@@ -67,7 +78,8 @@ function Detail({ id }: { id: string }) {
   };
   if (!owned)
     return (
-      <div className="grid gap-3">
+      <div className={sheetClass} style={sheetStyle}>
+        {sheetFrame}
         <HorseStage def={def} silhouette />
         <div className="flex items-center justify-between gap-2">
           <h3 className="pixel text-3xl font-bold" style={{ color: RARITY[def.rarity].light }}>???</h3>
@@ -80,7 +92,8 @@ function Detail({ id }: { id: string }) {
       </div>
     );
   return (
-    <div className="grid gap-3">
+    <div className={sheetClass} style={sheetStyle}>
+      {sheetFrame}
       <HorseStage key={id} def={def} stage={owned.stage} festive={p.xmasActive}>
         <div className="absolute left-3 top-3 grid justify-items-start gap-1">
           <RarityTag rarity={def.rarity} />
@@ -161,11 +174,19 @@ export function CollectionScreen() {
           })}
         </div>
       </Panel>
-      {picked && (
+      {picked && (HORSE[picked].rarity === "xmas" ? (
+        <div className="relative hidden w-[460px] shrink-0 overflow-hidden xl:block" style={{ background: XMAS_BG }}>
+          <div className="h-full overflow-y-auto">
+            <Detail id={picked} />
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
+        </div>
+      ) : (
         <Panel gold className="hidden w-[460px] shrink-0 overflow-y-auto xl:block">
           <Detail id={picked} />
         </Panel>
-      )}
+      ))}
       {picked && sheet && (
         <div className="xl:hidden">
           <Modal onClose={() => setSheet(false)} label={HORSE[picked].name}>
