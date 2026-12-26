@@ -201,10 +201,8 @@ export function XmasDecor({ className, art = false }: { className?: string; art?
     <span aria-hidden className={cx("pointer-events-none absolute overflow-visible", className)}>
       {art && (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/decor/guirlande-fil.png")} alt="" draggable={false} className="absolute inset-x-0 top-0 h-auto w-full select-none" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/decor/guirlande-ampoules.png")} alt="" draggable={false} className="garland-bulbs absolute inset-x-0 top-0 h-auto w-full select-none" />
+          <div className="absolute inset-0" style={{ backgroundImage: `url(${asset("/decor/guirlande-fil.png")})`, backgroundRepeat: "repeat-x", backgroundSize: "auto 100%", backgroundPosition: "top left" }} />
+          <div className="garland-bulbs absolute inset-0" style={{ backgroundImage: `url(${asset("/decor/guirlande-ampoules.png")})`, backgroundRepeat: "repeat-x", backgroundSize: "auto 100%", backgroundPosition: "top left" }} />
         </>
       )}
       {!art && bulbs.bulbs.map((b, i) => (
