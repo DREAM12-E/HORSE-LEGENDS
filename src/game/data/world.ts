@@ -12,6 +12,10 @@ export interface EnemyDef {
   stats: Stats;
   ranged?: boolean;
   boss?: boolean;
+  /** Clé du boss dans lequel cet ennemi se transformera une fois battu (événement de Noël). */
+  transform?: string;
+  /** L'ennemi vole : il reste en l'air tant qu'il n'attaque pas. */
+  flying?: boolean;
   skill?: SkillDef;
   passive?: PassiveDef;
 }
@@ -25,7 +29,7 @@ const mob = (
   def: number,
   spd: number,
   ranged = false,
-  extra?: Partial<Pick<EnemyDef, "trait" | "skill" | "passive">> & { crit?: number },
+  extra?: Partial<Pick<EnemyDef, "trait" | "skill" | "passive" | "transform" | "flying">> & { crit?: number },
 ): EnemyDef => ({
   key,
   name,
@@ -34,6 +38,8 @@ const mob = (
   trait: extra?.trait,
   skill: extra?.skill,
   passive: extra?.passive,
+  transform: extra?.transform,
+  flying: extra?.flying,
   stats: { hp, atk: Math.round(atk * 1.42), def, spd, crit: extra?.crit ?? 6 },
 });
 
@@ -117,6 +123,47 @@ export const ENEMIES: readonly EnemyDef[] = [
     passive: { name: "Éclat éternel", text: "", kind: "regen", value: 3 },
     skill: { name: "Éclat Originel", text: "", fx: "prisme", power: 1.15, hits: 3, area: true, effects: [{ kind: "buff", stat: "spd", value: 0.18, duration: 6 }, { kind: "etourdi", chance: 0.16, duration: 1.1 }] },
   }),
+  /* Événement XMAS DAYS : les méchants de Noël (skins fournis par l'éleveur).
+     Trois d'entre eux se transforment en boss une fois battus ; le mammouth est un boss direct. */
+  mob("husky-noel", "Husky de Noël", "givre", 520, 58, 34, 118, false, {
+    trait: "Exécuteur", crit: 10,
+    passive: { name: "Meute enragée", text: "", kind: "execution", value: 18 },
+    skill: { name: "Crocs du Traîneau", text: "", fx: "glacier", power: 1.2, hits: 2, area: false, effects: [{ kind: "ralenti", value: 0.2, duration: 4 }] },
+  }),
+  mob("loup-arctique-noel", "Loup arctique de Noël", "givre", 430, 60, 28, 126, false, {
+    trait: "Esquive",
+    passive: { name: "Pelage de tempête", text: "", kind: "esquive", value: 14 },
+    skill: { name: "Bond Glacé", text: "", fx: "blizzard", power: 1.1, hits: 2, area: false, effects: [{ kind: "gel", chance: 0.18, duration: 1.2 }] },
+  }),
+  mob("hibou-noel", "Hibou de Noël", "foudre", 460, 56, 34, 112, true, {
+    trait: "Contrôleur", flying: true,
+    passive: { name: "Regard perçant", text: "", kind: "esquive", value: 10 },
+    skill: { name: "Serres de Minuit", text: "", fx: "eclair", power: 1.15, hits: 3, area: false, effects: [{ kind: "etourdi", chance: 0.18, duration: 1.1 }] },
+  }),
+  mob("phoque-noel", "Phoque de Noël", "givre", 760, 48, 52, 82, false, {
+    trait: "Rempart",
+    passive: { name: "Peau épaisse", text: "", kind: "carapace", value: 12 },
+    skill: { name: "Éclaboussure Givrée", text: "", fx: "blizzard", power: 1.05, hits: 2, area: true, effects: [{ kind: "ralenti", value: 0.22, duration: 4 }] },
+  }),
+  mob("ours-polaire-noel", "Ours polaire de Noël", "givre", 820, 52, 44, 84, false, {
+    trait: "Gardien", transform: "ours-polaire-givre",
+    passive: { name: "Bedaines de givre", text: "", kind: "carapace", value: 14 },
+    skill: { name: "Coup de Patte Givré", text: "", fx: "glacier", power: 1.15, hits: 1, area: false, effects: [{ kind: "brise", value: 0.18, duration: 5 }] },
+  }),
+  mob("cerf-noel", "Cerf de Noël", "nature", 540, 57, 36, 116, false, {
+    trait: "Exécuteur", crit: 10, transform: "wendigo-noel",
+    passive: { name: "Fureur des grelots", text: "", kind: "execution", value: 18 },
+    skill: { name: "Charge aux Grelots", text: "", fx: "ruee", power: 1.2, hits: 2, area: false, effects: [{ kind: "ralenti", value: 0.18, duration: 4 }] },
+  }),
+  mob("rouge-gorge-geant", "Rouge-gorge géant de Noël", "feu", 500, 58, 30, 122, false, {
+    trait: "Vol de vie", flying: true, transform: "essaim-rouges-gorges",
+    passive: { name: "Poitrine ardente", text: "", kind: "volVie", value: 15 },
+    skill: { name: "Cri Écarlate", text: "", fx: "phenix", power: 1.15, hits: 2, area: false, effects: [{ kind: "brulure", power: 0.14, duration: 4 }] },
+  }),
+  boss("ours-polaire-givre", "Ours polaire givré de Noël", "Le Colosse de Cristal", "givre", 1.12, { name: "Avalanche de Cristal", text: "", fx: "blizzard", power: 2, hits: 3, area: true, effects: [{ kind: "gel", chance: 0.3, duration: 1.5 }, { kind: "ralenti", value: 0.25, duration: 4 }] }),
+  boss("wendigo-noel", "Wendigo de Noël", "L'Esprit des Bois Pétrifiés", "ombre", 1.22, { name: "Hurlement du Wendigo", text: "", fx: "eclipse", power: 2.1, hits: 3, area: true, effects: [{ kind: "brise", value: 0.25, duration: 6 }, { kind: "etourdi", chance: 0.2, duration: 1.2 }] }),
+  boss("essaim-rouges-gorges", "Essaim de rouges-gorges de Noël", "La Tête Hurlante de l'Essaim", "feu", 1.3, { name: "Cri de l'Essaim", text: "", fx: "phenix", power: 2.2, hits: 5, area: true, effects: [{ kind: "etourdi", chance: 0.25, duration: 1.3 }, { kind: "brulure", power: 0.14, duration: 5 }] }),
+  boss("mammouth-noel", "Mammouth de Noël", "Le Titan aux Grelots d'Or", "givre", 1.18, { name: "Piétinement aux Grelots", text: "", fx: "seisme", power: 2, hits: 4, area: true, effects: [{ kind: "etourdi", chance: 0.25, duration: 1.2 }, { kind: "brise", value: 0.2, duration: 5 }] }),
 ];
 
 export const ENEMY: Record<string, EnemyDef> = Object.fromEntries(ENEMIES.map((e) => [e.key, e]));
@@ -215,6 +262,23 @@ export const REGIONS: readonly RegionDef[] = [
     stages: ["Première Lueur", "Jardin d'Opale", "Rivière de Lumière", "Prismes Dormants", "Chœur des Couleurs", "Temple Sans Âge", "Miroir du Temps", "Berceau des Étoiles", "Dernier Secret", "Primordia"],
   },
 ];
+
+/**
+ * Monde de l'événement XMAS DAYS : le Village de Sucre d'Orge.
+ * Hors de `REGIONS` pour ne jamais perturber la progression de l'histoire :
+ * ses étapes ont leur propre fil (`noel-1` à `noel-10`) et seuls les ennemis
+ * de Noël y apparaissent.
+ */
+export const NOEL_STAGES = STAGES_PER_REGION;
+export const NOEL_REGION: RegionDef = {
+  key: "noel", rarity: "xmas", floor: 410, name: "Village de Sucre d'Orge", tagline: "Les méchants de Noël ont volé les cadeaux du village", background: "noel", ambience: "neige", accent: "#ff5a6e", ground: 0.72,
+  mobs: ["husky-noel", "loup-arctique-noel", "hibou-noel", "phoque-noel", "ours-polaire-noel", "cerf-noel", "rouge-gorge-geant"],
+  boss: "essaim-rouges-gorges",
+  horses: ["christophe", "reindeer"], trophy: "christophe",
+  stages: ["Rue des Sucres d'Orge", "Place du Traîneau", "Marché aux Bonbons", "Forêt de Sucre d'Orge", "L'Ours qui Gèle", "Quartier des Hiboux", "Clairière du Wendigo", "Colline des Grelots", "Trône du Mammouth", "Ciel Rouge-gorge"],
+};
+/** Valeur sentinelle de `regionView` : la scène affiche alors le monde de Noël. */
+export const NOEL_REGION_VIEW = 999;
 
 export const REGION: Record<string, RegionDef> = Object.fromEntries(REGIONS.map((r) => [r.key, r]));
 

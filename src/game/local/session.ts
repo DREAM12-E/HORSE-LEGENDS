@@ -4,7 +4,7 @@
  * (avec copie de secours en mémoire si le stockage du navigateur est restreint).
  */
 import { CURRENCY_LABEL, STAT_KEYS, TEAM_SIZE, type Currency, type Rarity, type Stats } from "@/game/data/core";
-import { EMPTY_COUNTERS, GEAR_RARITIES, RELICS, SLOTS, type CounterKey, type GearRarity, type ItemKey, type Reward } from "@/game/data/economy";
+import { EMPTY_COUNTERS, GEAR_RARITIES, RELICS, SLOTS, xmasEventActive, type CounterKey, type GearRarity, type ItemKey, type Reward, type XmasOverride } from "@/game/data/economy";
 import { HORSE, HORSES, STARTER_HORSES, applyCustomHorseDefs, sanitizeHorseDef, type HorseDef } from "@/game/data/horses";
 import type { GameMode } from "@/game/data/mechanics";
 import { MAX_LEVEL, gainXp, noTalents, playerXpToNext, rollRarity, talentsOf, type OwnedGear, type OwnedHorse } from "@/game/logic/progression";
@@ -138,6 +138,10 @@ export interface LocalSaveData {
   avatarKey?: string;
   /** Cheval dont le titre est porté par l'éleveur (débloqué au niveau max). */
   titleKey?: string;
+  /** Tickets cadeaux de l'événement XMAS DAYS. */
+  xmasTickets?: number;
+  /** Forçage administrateur de l'événement XMAS DAYS (`auto` = 20 déc.–5 jan.). */
+  xmasOverride?: XmasOverride;
 }
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -178,6 +182,8 @@ export function createInitialSave(): LocalSaveData {
     activeBattles: {},
     customHorses: [],
     disabledHorses: [],
+    xmasTickets: 0,
+    xmasOverride: "auto",
   };
 }
 
@@ -288,6 +294,8 @@ function normalizeSave(raw: Partial<LocalSaveData & PlayerSnapshot>): LocalSaveD
   const pityMythic = int(raw.pityMythic ?? raw.pity?.mythique);
   const avatarKey = typeof raw.avatarKey === "string" && owned.has(raw.avatarKey) ? raw.avatarKey : undefined;
   const titleKey = typeof raw.titleKey === "string" && horses.some((h) => h.key === raw.titleKey && h.level >= MAX_LEVEL) ? raw.titleKey : undefined;
+  const xmasTickets = Math.min(2_000_000_000, int(raw.xmasTickets));
+  const xmasOverride: XmasOverride = raw.xmasOverride === "on" || raw.xmasOverride === "off" ? raw.xmasOverride : "auto";
 
   return {
     code: typeof raw.code === "string" && raw.code.trim().length >= 4 ? raw.code.trim() : newCode(),
@@ -315,6 +323,8 @@ function normalizeSave(raw: Partial<LocalSaveData & PlayerSnapshot>): LocalSaveD
     disabledHorses,
     avatarKey,
     titleKey,
+    xmasTickets,
+    xmasOverride,
   };
 }
 
@@ -378,6 +388,8 @@ export class LocalPlayerSession {
     this.data = clone(source);
     this.data.customHorses ??= [];
     this.data.disabledHorses ??= [];
+    this.data.xmasTickets ??= 0;
+    this.data.xmasOverride ??= "auto";
     applyCustomHorseDefs(this.data.customHorses);
     if (this.data.daily.day !== today()) this.data.daily = freshDaily();
     this.horses = new Map(this.data.horses.map((h) => [h.key, h]));
@@ -419,6 +431,18 @@ export class LocalPlayerSession {
   earn(currency: Currency, amount: number): void {
     this.data[currency] = Math.min(2_000_000_000, this.data[currency] + Math.round(amount));
     if (currency === "coins") this.data.counters.earned += Math.round(amount);
+  }
+
+  /** Tickets cadeaux de l'événement XMAS DAYS : gagnés dans le Village de Sucre d'Orge. */
+  earnXmasTickets(amount: number): void {
+    this.data.xmasTickets = Math.min(2_000_000_000, (this.data.xmasTickets ?? 0) + Math.max(0, Math.round(amount)));
+  }
+
+  spendXmasTickets(amount: number): void {
+    if ((this.data.xmasTickets ?? 0) < amount) {
+      throw new GameError(`Il manque des tickets cadeaux : il en faut ${amount.toLocaleString("fr-FR")}.`);
+    }
+    this.data.xmasTickets = (this.data.xmasTickets ?? 0) - amount;
   }
 
   useItem(key: ItemKey, quantity: number, label: string): void {
@@ -619,6 +643,9 @@ export class LocalPlayerSession {
       disabledHorses: [...(d.disabledHorses ?? [])],
       avatarKey: d.avatarKey && this.horses.has(d.avatarKey) ? d.avatarKey : lead ?? "",
       titleKey: titleHorse && titleHorse.level >= MAX_LEVEL ? (d.titleKey as string) : null,
+      xmasTickets: d.xmasTickets ?? 0,
+      xmasOverride: d.xmasOverride ?? "auto",
+      xmasActive: xmasEventActive(d.xmasOverride),
     };
   }
 }

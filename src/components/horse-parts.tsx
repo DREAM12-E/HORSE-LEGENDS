@@ -23,7 +23,7 @@ const STAT_COLOR: Record<StatKey, string> = { hp: "#ff6b7d", atk: "#ffb04d", def
 export const regionOf = (key: string) => REGIONS.find((r) => r.horses.includes(key));
 
 /** Carte de collection ; en silhouette tant que le cheval n'est pas découvert. */
-export function HorseCard({ def, owned, selected, inTeam, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; onClick: () => void }) {
+export function HorseCard({ def, owned, selected, inTeam, festive = false, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; festive?: boolean; onClick: () => void }) {
   const r = RARITY[def.rarity];
   const rare = ["legendaire", "mythique", "secret", "xmas"].includes(def.rarity);
   return (
@@ -37,6 +37,16 @@ export function HorseCard({ def, owned, selected, inTeam, onClick }: { def: Hors
     >
       <span className="relative block overflow-hidden" style={{ background: owned ? `radial-gradient(circle at 50% 78%, ${ELEMENT[def.element].color}55, transparent 68%)` : undefined }}>
         <Sprite id={def.key} stage={owned?.stage} silhouette={owned ? undefined : "#0d0722"} className="mx-auto block !h-auto !w-full sm:!h-[186px] sm:!w-[200px]" />
+        {festive && (
+          <>
+            <span aria-hidden className="absolute inset-x-0 top-0 h-3 bg-[#0a281466]" style={{
+              backgroundImage: "radial-gradient(circle at 10px 55%, #ff4455 2.6px, transparent 3.4px), radial-gradient(circle at 26px 75%, #ffd166 2.6px, transparent 3.4px), radial-gradient(circle at 42px 45%, #5dfbe0 2.6px, transparent 3.4px), radial-gradient(circle at 58px 70%, #ff8f5a 2.6px, transparent 3.4px), radial-gradient(circle at 74px 50%, #b79bff 2.6px, transparent 3.4px)",
+              backgroundSize: "84px 12px",
+              backgroundRepeat: "repeat-x",
+            }} />
+            <span className="absolute left-1/2 top-2.5 -translate-x-1/2"><Icon name="star" size={18} className="a-bob text-[#ffd94d]" /></span>
+          </>
+        )}
         {owned && <Icon name={def.element} size={24} className="absolute left-0 top-0" />}
         {inTeam && <span className="pixel outlined-sm absolute right-0 top-0 bg-[#1f7a3e] px-1.5 text-xs font-bold text-white">Équipe</span>}
         {owned && owned.copies > 0 && <span className="pixel outlined-sm absolute bottom-0 right-0 text-sm font-bold text-cream">+{owned.copies}</span>}
@@ -58,7 +68,7 @@ export function HorseCard({ def, owned, selected, inTeam, onClick }: { def: Hors
 const PREVIEWS: readonly { anim: AnimName; label: string }[] = [{ anim: "run", label: "Galop" }, { anim: "attack", label: "Attaque" }, { anim: "cast", label: "Cabré" }];
 
 /** Présentation grand format, avec aperçu des animations. */
-export function HorseStage({ def, stage = 0, silhouette, height = 380, controls = true, children }: { def: HorseDef; stage?: number; silhouette?: boolean; height?: number | string; controls?: boolean; children?: ReactNode }) {
+export function HorseStage({ def, stage = 0, silhouette, height = 380, controls = true, festive = false, children }: { def: HorseDef; stage?: number; silhouette?: boolean; height?: number | string; controls?: boolean; festive?: boolean; children?: ReactNode }) {
   const [play, setPlay] = useState<{ anim: AnimName; nonce: number }>({ anim: "idle", nonce: 0 });
   const r = RARITY[def.rarity];
   const region = regionOf(def.key);
@@ -68,7 +78,7 @@ export function HorseStage({ def, stage = 0, silhouette, height = 380, controls 
       <span className="rays a-spin absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ ["--ray" as string]: r.color, translate: "-50% -50%" }} />
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0722cc] to-transparent" />
       <span className="absolute bottom-4 left-1/2 h-9 w-72 -translate-x-1/2 rounded-[50%]" style={{ background: `radial-gradient(ellipse, ${ELEMENT[def.element].color}aa, transparent 70%)` }} />
-      {!silhouette && def.rarity === "xmas" && <XmasDecor className="inset-x-0 top-0 h-16" />}
+      {!silhouette && (def.rarity === "xmas" || festive) && <XmasDecor className="inset-x-0 top-0 h-16" />}
       {!silhouette && <HorseAura def={def} stage={stage} className="inset-x-[4%] bottom-2 top-[16%] sm:inset-x-[10%]" />}
       <Sprite id={def.key} stage={stage} anim={play.anim} nonce={play.nonce} box="wide" scale={2} silhouette={silhouette ? "#07030f" : undefined} onEnd={() => setPlay((s) => ({ anim: "idle", nonce: s.nonce + 1 }))} className="absolute bottom-3 left-1/2 max-w-none origin-bottom -translate-x-[47%] tall:scale-[0.78] short:scale-[0.72]" />
       {children}

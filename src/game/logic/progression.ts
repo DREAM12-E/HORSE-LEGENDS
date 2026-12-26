@@ -190,7 +190,7 @@ export function runRewards(run: RunSpec, won: boolean): RunRewards {
     horseXp: Math.round(run.xp * (won ? 1 : 0.25)),
     playerXp: won ? 20 + run.rank * 3 + (run.mode === "histoire" ? 0 : 30) : 5,
     first: run.reward,
-    gearChance: run.mode === "histoire" ? 0.22 : 0.55,
+    gearChance: run.mode === "histoire" || run.mode === "noel" ? 0.22 : 0.55,
     relicChance: run.relic,
   };
 }

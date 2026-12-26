@@ -3,10 +3,11 @@ import { backdropUrl } from "@/game/assets";
 import { RARITY } from "@/game/data/core";
 import { DAILY_QUESTS } from "@/game/data/economy";
 import { buildRun, recommendedFor } from "@/game/data/mechanics";
-import { ENEMY, REGIONS, STAGES_PER_REGION } from "@/game/data/world";
+import { ENEMY, NOEL_REGION, NOEL_REGION_VIEW, REGIONS, STAGES_PER_REGION } from "@/game/data/world";
 import { IDLE_CAP_HOURS, SUMMON_COST, idleRate, teamPower } from "@/game/logic/progression";
 import { clearedCount, frontier } from "@/game/logic/snapshot";
 import { useGame } from "@/game/store";
+import { XmasDecor } from "../horse-aura";
 import { useServerNow } from "../shell";
 import { Portrait, Sprite } from "../sprites";
 import { Bar, Button, Dot, Icon, Panel, nf, short } from "../ui/kit";
@@ -125,6 +126,45 @@ function PortalCard() {
   );
 }
 
+/** Sapin géant de Noël : téléporte l'écran vers le Village de Sucre d'Orge (événement XMAS DAYS). */
+function SapinButton() {
+  const p = useGame((s) => s.player)!;
+  const { go, setRegionView } = useGame.getState();
+  if (!p.xmasActive) return null;
+  const done = Array.from({ length: STAGES_PER_REGION }, (_, i) => p.progress[`noel-${i + 1}`]?.stars ?? 0).reduce((a, b) => a + b, 0);
+  return (
+    <button
+      type="button"
+      onClick={() => { setRegionView(NOEL_REGION_VIEW); go("aventure"); }}
+      className="frame frame-xmas pointer-events-auto relative flex items-center gap-3 overflow-hidden text-left transition hover:brightness-125"
+      style={{ borderWidth: 7 }}
+      aria-label="Partir au Village de Sucre d'Orge"
+    >
+      <span className="relative grid place-items-center">
+        <svg width="56" height="64" viewBox="0 0 56 64" aria-hidden>
+          <polygon points="28,4 46,32 10,32" fill="#1e9e57" />
+          <polygon points="28,20 50,48 6,48" fill="#157a43" />
+          <polygon points="28,34 52,60 4,60" fill="#0f5c32" />
+          <rect x="24" y="58" width="8" height="6" fill="#7a4a21" />
+          <circle cx="28" cy="26" r="3" fill="#ffd94d" />
+          <circle cx="20" cy="42" r="3" fill="#ff4455" />
+          <circle cx="36" cy="44" r="3" fill="#4da6ff" />
+          <circle cx="28" cy="52" r="3" fill="#ff9ff3" />
+        </svg>
+        <Icon name="star" size={20} className="a-bob absolute -top-2 text-[#ffd94d]" />
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="pixel block text-xl font-bold text-white">Sapin Géant de Noël</span>
+        <span className="text-sm text-[#ffd9e0]">{NOEL_REGION.name} · {done}/30 étoiles</span>
+        <span className="mt-0.5 flex items-center gap-1 text-sm font-bold text-[#ffb3c1]">
+          <Icon name="gift" size={20} />{nf(p.xmasTickets)} tickets cadeaux
+        </span>
+      </span>
+      <Dot className="-right-1 -top-1" />
+    </button>
+  );
+}
+
 /** Conseil contextuel : guide les premières minutes de jeu, puis s'efface. */
 function Guide() {
   const p = useGame((s) => s.player)!;
@@ -197,7 +237,8 @@ export function HomeScreen() {
   const gift = !p.daily.bought.cadeau;
   const claim = useGame((s) => s.claim);
   return (
-    <div className="pointer-events-none flex h-full flex-col justify-between gap-3 p-2 sm:p-4 flat:flex-row">
+    <div className="pointer-events-none relative flex h-full flex-col justify-between gap-3 p-2 sm:p-4 flat:flex-row">
+      {p.xmasActive && <XmasDecor className="inset-x-0 top-0 z-30 h-28" />}
       <div className="pointer-events-auto hidden w-72 content-start gap-3 flat:grid short:w-64">
         <Harvest />
         <Missions />
@@ -220,6 +261,7 @@ export function HomeScreen() {
           </button>
         )}
         </div>
+        <SapinButton />
         <Guide />
       </div>
       <div className="hidden tall:block"><TallHome /></div>

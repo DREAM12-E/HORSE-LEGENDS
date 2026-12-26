@@ -3,7 +3,7 @@ import { asset } from "../assets";
 import { audio, type Sfx } from "../audio";
 import { ELEMENT, type Rgb } from "../data/core";
 import { HORSE, type SkillFx } from "../data/horses";
-import type { Ambience, RegionDef } from "../data/world";
+import { ENEMY, type Ambience, type RegionDef } from "../data/world";
 import { FxWorld, blend, css, glowSprite, pickOne, rnd } from "../fx/fx-world";
 import { RELIC, RELICS } from "../data/economy";
 import { REACTIONS } from "../data/mechanics";
@@ -270,6 +270,28 @@ export class BattleRenderer {
           audio.play("boom");
         }
         audio.play("ko");
+        break;
+      }
+      case "transform": {
+        const u = get(e.unit);
+        if (!u) break;
+        const s = this.spot(u);
+        const bossDef = ENEMY[e.to];
+        const conf = e.kind === "gel"
+          ? { colors: [[140, 220, 255], [220, 248, 255], [90, 170, 240]] as Rgb[], text: "Il gèle ! Des cristaux poussent sur son corps…", sfx: "ice" as Sfx }
+          : e.kind === "wendigo"
+            ? { colors: [[190, 160, 255], [255, 255, 255], [120, 90, 180]] as Rgb[], text: "Ses bois poussent… le Wendigo se réveille !", sfx: "boom" as Sfx }
+            : { colors: [[255, 120, 90], [255, 214, 80], [255, 80, 80]] as Rgb[], text: "Il s'envole en criant et appelle l'essaim !", sfx: "legend" as Sfx };
+        fx.setFlash(conf.colors[1], 0.75, 1.8);
+        fx.shake = Math.max(fx.shake, 16);
+        fx.glow(s.x, s.y - s.h * 0.45, 340, conf.colors[0], 0.9, 0, false, 0.7);
+        fx.ring(s.x, s.y - s.h * 0.35, 24, 230, conf.colors[0], { width: 8, dur: 0.9 });
+        fx.burst(s.x, s.y - s.h * 0.45, 70, conf.colors, { speed: 420, gravity: e.kind === "gel" ? 160 : -40, life: 1.3, size: 8 });
+        fx.beam(s.x, s.y, 170, conf.colors[0], { dur: 1.1 });
+        this.focus(s.x + 60, s.y - s.h * 0.4, 1.22, 0.9);
+        this.float(s.x, s.y - s.h - 24, bossDef?.name ?? e.to, "#ffffff", 40);
+        this.float(s.x, s.y - s.h - 58, conf.text, "#ffe9a8", 26);
+        audio.play(conf.sfx);
         break;
       }
       case "revive": {
@@ -604,6 +626,7 @@ export class BattleRenderer {
         time = u.t * 1.05;
         break;
       case "cast":
+      case "transform":
         anim = "cast";
         time = u.t;
         break;
@@ -614,7 +637,8 @@ export class BattleRenderer {
       case "ko":
         anim = "ko";
         time = u.t;
-        alpha = Math.max(0, 1 - Math.max(0, u.t - 0.45) * 2.2);
+        // Un ennemi de Noël à terre en attente de transformation reste bien visible sur le terrain.
+        alpha = u.pendingTransform ? 0.96 : Math.max(0, 1 - Math.max(0, u.t - 0.45) * 2.2);
         break;
       default:
         if (u.hurt > 0) {
@@ -659,6 +683,18 @@ export class BattleRenderer {
       ctx.restore();
     }
     drawFrame(ctx, clip, f, x, y, flip);
+    if (u.pendingTransform) {
+      // Anneau pulsant au sol : l'ennemi à terre attend la fin de la vague pour se transformer.
+      const pulse = 1 + Math.sin(this.clock * 5) * 0.12;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 4, (u.spec.boss ? 150 : 96) * pulse, (u.spec.boss ? 150 : 96) * pulse * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (u.hurt > 0.2) drawTinted(ctx, clip, f, x, y, "#ffffff", 0.72, flip);
     if (frozen) drawTinted(ctx, clip, f, x, y, "#8fdcff", 0.5, flip);
     if (u.charge) drawTinted(ctx, clip, f, x, y, "#c06bff", 0.22 + 0.2 * Math.sin(this.clock * 16), flip);

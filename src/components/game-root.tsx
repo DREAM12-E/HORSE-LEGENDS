@@ -1,7 +1,7 @@
 "use client";
 /** Racine du jeu : démarrage, écran titre, puis navigation entre les écrans. */
 import { useEffect, useMemo } from "react";
-import { REGIONS } from "@/game/data/world";
+import { NOEL_REGION, NOEL_REGION_VIEW, REGIONS } from "@/game/data/world";
 import { currentRegionIndex, useGame } from "@/game/store";
 import { AdventureScreen } from "./screens/adventure-screen";
 import { BattleScreen } from "./screens/battle-screen";
@@ -69,7 +69,7 @@ function Play() {
   const battle = useGame((s) => s.battle);
   const view = useGame((s) => s.regionView);
   const cinema = useGame((s) => s.cinema);
-  const region = REGIONS[currentRegionIndex(player, view)];
+  const region = view === NOEL_REGION_VIEW ? NOEL_REGION : REGIONS[currentRegionIndex(player, view)];
   const herd = useMemo(
     () => player.team.flatMap((key) => (key ? [{ key, stage: player.horses.find((h) => h.key === key)?.stage ?? 0 }] : [])),
     [player.team, player.horses],
