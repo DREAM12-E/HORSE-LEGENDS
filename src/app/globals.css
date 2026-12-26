@@ -298,6 +298,9 @@ button:disabled {
 .aura-particle-rise { animation-name: aura-rise; animation-timing-function: ease-out; animation-iteration-count: infinite; opacity: 0; }
 .aura-particle-fall { animation-name: aura-fall; animation-timing-function: ease-in-out; animation-iteration-count: infinite; opacity: 0; }
 .aura-particle-twinkle { animation-name: aura-twinkle; animation-timing-function: ease-in-out; animation-iteration-count: infinite; opacity: 0.3; }
+/* Guirlande pixel-art : les couleurs des ampoules tournent doucement (le fil reste vert). */
+.garland-bulbs { animation: garland-cycle 14s linear infinite; }
+@keyframes garland-cycle { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 .a-shake { animation: shake 420ms ease both; }
 
 @keyframes xmas-flow { to { background-position: -220% 0; } }
@@ -322,5 +325,5 @@ button:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   .a-bob, .a-spin, .a-notify, .a-breathe, .shiny::after, .prismatic { animation: none; }
-  .christophe-name, .xmas-tag, .aura-ring, .aura-burst, .aura-shine, .aura-particle-rise, .aura-particle-fall, .aura-particle-twinkle { animation: none; }
+  .christophe-name, .xmas-tag, .aura-ring, .aura-burst, .aura-shine, .aura-particle-rise, .aura-particle-fall, .aura-particle-twinkle, .garland-bulbs { animation: none; }
 }

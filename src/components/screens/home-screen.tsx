@@ -238,7 +238,7 @@ export function HomeScreen() {
   const claim = useGame((s) => s.claim);
   return (
     <div className="pointer-events-none relative flex h-full flex-col justify-between gap-3 p-2 sm:p-4 flat:flex-row">
-      {p.xmasActive && <XmasDecor className="inset-x-0 top-0 z-30 h-28" />}
+      {p.xmasActive && <XmasDecor art className="inset-x-0 top-0 z-30 h-28" />}
       <div className="pointer-events-auto hidden w-72 content-start gap-3 flat:grid short:w-64">
         <Harvest />
         <Missions />

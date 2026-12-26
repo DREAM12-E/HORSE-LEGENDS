@@ -135,7 +135,7 @@ export function CollectionScreen() {
   };
   return (
     <div className="relative flex h-full min-h-0 gap-3 p-2 sm:p-4">
-      {p.xmasActive && <XmasDecor className="inset-x-0 top-0 z-30 h-24" />}
+      {p.xmasActive && <XmasDecor art className="inset-x-0 top-0 z-30 h-24" />}
       <Panel className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
           <Title icon="book" className="shrink-0">Collection <span className="text-gold">{p.horses.length}/{HORSES.filter((h) => !p.disabledHorses.includes(h.key)).length}</span></Title>
