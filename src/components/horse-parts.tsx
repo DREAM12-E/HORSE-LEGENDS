@@ -1,7 +1,7 @@
 "use client";
 /** Éléments d'interface centrés sur un cheval : cartes, scène de présentation, statistiques. */
 import { useState, type ReactNode } from "react";
-import { backdropUrl } from "@/game/assets";
+import { asset, backdropUrl } from "@/game/assets";
 import { audio } from "@/game/audio";
 import { ELEMENT, RARITY, ROLE, STAT_KEYS, STAT_LABEL, type Stats, type StatKey } from "@/game/data/core";
 import { HORSE, type HorseDef } from "@/game/data/horses";
@@ -22,22 +22,31 @@ const STAT_COLOR: Record<StatKey, string> = { hp: "#ff6b7d", atk: "#ffb04d", def
 
 export const regionOf = (key: string) => REGIONS.find((r) => r.horses.includes(key));
 
+/** Fond rouge marron uniforme des cartes XMAS (celui du cadre de Noël, voir scripts/art/build-cadre-noel.py). */
+export const XMAS_CARD_BG = "#5f1120";
+
 /** Carte de collection ; en silhouette tant que le cheval n'est pas découvert. */
 export function HorseCard({ def, owned, selected, inTeam, festive = false, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; festive?: boolean; onClick: () => void }) {
   const r = RARITY[def.rarity];
   const rare = ["legendaire", "mythique", "secret", "xmas"].includes(def.rarity);
+  // Cartes XMAS (Christophe, Reindeer…) : cadre de Noël de l'éleveur sur fond rouge marron, en permanence.
+  const xmas = def.rarity === "xmas";
   return (
     <button
       type="button"
       onClick={() => { audio.play("click"); onClick(); }}
       onPointerEnter={() => audio.play("hover")}
-      className={cx("frame group relative block text-left transition duration-150 hover:-translate-y-1 hover:brightness-110", `frame-${def.rarity}`, owned && rare && "shiny", selected && "z-10 -translate-y-1 brightness-125")}
-      style={{ borderWidth: 6, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined }}
+      className={cx("group relative block text-left transition duration-150 hover:-translate-y-1 hover:brightness-110", !xmas && "frame", !xmas && `frame-${def.rarity}`, owned && rare && "shiny", selected && "z-10 -translate-y-1 brightness-125")}
+      style={xmas ? { backgroundColor: XMAS_CARD_BG, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined } : { borderWidth: 6, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined }}
       aria-label={owned ? `${def.name}, ${r.label}, niveau ${owned.level}` : `Cheval inconnu, ${r.label}`}
     >
-      <span className="relative block overflow-hidden" style={{ background: owned ? `radial-gradient(circle at 50% 78%, ${ELEMENT[def.element].color}55, transparent 68%)` : undefined }}>
-        <Sprite id={def.key} stage={owned?.stage} silhouette={owned ? undefined : "#0d0722"} className="mx-auto block !h-auto !w-full sm:!h-[186px] sm:!w-[200px]" />
-        {festive && (
+      <span className={cx("relative block overflow-hidden", xmas && "flex items-center justify-center")} style={xmas ? { background: XMAS_CARD_BG, aspectRatio: "640 / 815" } : { background: owned ? `radial-gradient(circle at 50% 78%, ${ELEMENT[def.element].color}55, transparent 68%)` : undefined }}>
+        <Sprite id={def.key} stage={owned?.stage} silhouette={owned ? undefined : "#0d0722"} className={xmas ? "mx-auto block h-auto w-[58%]" : "mx-auto block !h-auto !w-full sm:!h-[186px] sm:!w-[200px]"} />
+        {xmas && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
+        )}
+        {festive && !xmas && (
           <>
             <span aria-hidden className="absolute inset-x-0 top-0 h-3 bg-[#0a281466]" style={{
               backgroundImage: "radial-gradient(circle at 10px 55%, #ff4455 2.6px, transparent 3.4px), radial-gradient(circle at 26px 75%, #ffd166 2.6px, transparent 3.4px), radial-gradient(circle at 42px 45%, #5dfbe0 2.6px, transparent 3.4px), radial-gradient(circle at 58px 70%, #ff8f5a 2.6px, transparent 3.4px), radial-gradient(circle at 74px 50%, #b79bff 2.6px, transparent 3.4px)",
