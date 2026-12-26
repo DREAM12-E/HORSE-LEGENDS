@@ -32,7 +32,7 @@ const js = outputFiles[0].text;
 
 /* 2. Sprites (chevaux + 36 ennemis) et décors des 9 mondes en data URI. */
 const assets = {};
-for (const dir of ["sprites/horses", "sprites/enemies", "backgrounds"]) {
+for (const dir of ["sprites/horses", "sprites/enemies", "backgrounds", "decor"]) {
   const files = (await readdir(at(`public/${dir}`))).filter((n) => n.endsWith(".png")).sort();
   for (const f of files) {
     assets[`/${dir}/${f}`] = await inline(`public/${dir}/${f}`);

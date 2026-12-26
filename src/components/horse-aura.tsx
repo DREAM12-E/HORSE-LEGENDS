@@ -1,6 +1,7 @@
 "use client";
 /** Aura physique d'un cheval : anneaux au sol, particules et éclats propres à sa signature. */
 import { useMemo, type CSSProperties } from "react";
+import { asset } from "@/game/assets";
 import type { HorseDef } from "@/game/data/horses";
 import { auraFor, seeded } from "@/game/fx/aura";
 import { cx } from "./ui/kit";
@@ -181,8 +182,9 @@ export function HorseAura({
   );
 }
 
-/** Décorations de Noël des pages des créatures XMAS : guirlande lumineuse en haut et chute de neige. */
-export function XmasDecor({ className }: { className?: string }) {
+/** Décorations de Noël des pages des créatures XMAS : guirlande lumineuse en haut et chute de neige.
+ *  Avec `art`, la guirlande pixel-art de l'éleveur (fil + ampoules dont les couleurs tournent) remplace les boules CSS. */
+export function XmasDecor({ className, art = false }: { className?: string; art?: boolean }) {
   const bulbs = useMemo(() => {
     const rnd = seeded(20241225);
     const colors = ["#ff4455", "#ffd166", "#5dfbe0", "#ff8f5a", "#b79bff"];
@@ -197,7 +199,15 @@ export function XmasDecor({ className }: { className?: string }) {
   }, []);
   return (
     <span aria-hidden className={cx("pointer-events-none absolute overflow-visible", className)}>
-      {bulbs.bulbs.map((b, i) => (
+      {art && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={asset("/decor/guirlande-fil.png")} alt="" draggable={false} className="absolute inset-x-0 top-0 h-auto w-full select-none" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={asset("/decor/guirlande-ampoules.png")} alt="" draggable={false} className="garland-bulbs absolute inset-x-0 top-0 h-auto w-full select-none" />
+        </>
+      )}
+      {!art && bulbs.bulbs.map((b, i) => (
         <span key={i}>
           <span className="absolute w-px bg-[#1d5c3388]" style={{ left: `calc(${b.x}% + 3px)`, top: 0, height: b.top }} />
           <span
