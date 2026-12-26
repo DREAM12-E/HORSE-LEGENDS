@@ -1,7 +1,7 @@
 "use client";
 /** Éléments d'interface centrés sur un cheval : cartes, scène de présentation, statistiques. */
 import { useState, type ReactNode } from "react";
-import { asset, backdropUrl } from "@/game/assets";
+import { backdropUrl } from "@/game/assets";
 import { audio } from "@/game/audio";
 import { ELEMENT, RARITY, ROLE, STAT_KEYS, STAT_LABEL, type Stats, type StatKey } from "@/game/data/core";
 import { HORSE, type HorseDef } from "@/game/data/horses";
@@ -22,8 +22,8 @@ const STAT_COLOR: Record<StatKey, string> = { hp: "#ff6b7d", atk: "#ffb04d", def
 
 export const regionOf = (key: string) => REGIONS.find((r) => r.horses.includes(key));
 
-/** Fond rouge marron uniforme des cartes XMAS (celui du cadre de Noël, voir scripts/art/build-cadre-noel.py). */
-export const XMAS_CARD_BG = "#5f1120";
+/** Fond rouge marron foncé des pages des chevaux XMAS (fiche du livre de collection et scène de présentation). */
+export const XMAS_BG = "#470d1a";
 
 /** Carte de collection ; en silhouette tant que le cheval n'est pas découvert. */
 export function HorseCard({ def, owned, selected, inTeam, festive = false, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; festive?: boolean; onClick: () => void }) {
@@ -75,15 +75,11 @@ export function HorseStage({ def, stage = 0, silhouette, height = 380, controls 
   const [play, setPlay] = useState<{ anim: AnimName; nonce: number }>({ anim: "idle", nonce: 0 });
   const r = RARITY[def.rarity];
   const region = regionOf(def.key);
-  // Page d'un cheval XMAS : cadre de Noël de l'éleveur sur fond rouge marron, en permanence.
+  // Scène d'un cheval XMAS : fond rouge marron foncé derrière le cheval (le cadre de Noël entoure la fiche complète).
   const xmas = def.rarity === "xmas";
   return (
     <div className="relative min-h-[300px] w-full overflow-hidden" style={{ height, boxShadow: `inset 0 0 0 3px #120a28, inset 0 0 0 5px ${r.color}` }}>
-      <span className="pixelated absolute inset-0 scale-110 bg-cover bg-bottom" style={xmas ? { background: XMAS_CARD_BG } : { backgroundImage: backdropUrl(region?.background ?? "prairie"), filter: silhouette ? "brightness(.25) saturate(.4)" : "brightness(.72)" }} />
-      {xmas && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
-      )}
+      <span className="pixelated absolute inset-0 scale-110 bg-cover bg-bottom" style={xmas ? { background: XMAS_BG } : { backgroundImage: backdropUrl(region?.background ?? "prairie"), filter: silhouette ? "brightness(.25) saturate(.4)" : "brightness(.72)" }} />
       <span className="rays a-spin absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ ["--ray" as string]: r.color, translate: "-50% -50%" }} />
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0722cc] to-transparent" />
       <span className="absolute bottom-4 left-1/2 h-9 w-72 -translate-x-1/2 rounded-[50%]" style={{ background: `radial-gradient(ellipse, ${ELEMENT[def.element].color}aa, transparent 70%)` }} />
