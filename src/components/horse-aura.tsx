@@ -57,7 +57,7 @@ export function HorseAura({
       {Array.from({ length: spec.rings }, (_, i) => (
         <span
           key={i}
-          className="aura-ring absolute bottom-[9%] left-1/2 aspect-[2/1] rounded-[50%] border-2"
+          className="aura-ring absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2 rounded-[50%] border-2"
           style={{
             width: `${ringSize(i, spec.rings)}%`,
             borderColor: spec.colors[i % spec.colors.length],
