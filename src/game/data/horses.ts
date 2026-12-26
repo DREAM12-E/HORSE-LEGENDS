@@ -50,6 +50,8 @@ export interface HorseDef {
   sheet: "a" | "b";
   winged?: boolean;
   tailShift?: number;
+  /** Gabarit de squelette dédié (sprites IA hors gabarits génériques). */
+  rig?: "christophe" | "reindeer";
   tuning: Partial<Stats>;
   skill: SkillDef;
   passive: PassiveDef;
@@ -260,7 +262,7 @@ export const HORSES: readonly HorseDef[] = [
   }),
   h({
     key: "christophe", name: "Christophe", forms: ["Cadeau du Grand Hiver", "Gardien des Fêtes Étoilées", "Esprit du Grand Hiver Festif"],
-    rarity: "xmas", element: "givre", role: "soutien", attack: "stomp", sheet: "a", nameTheme: "xmas", breed: "Cheval de trait festif",
+    rarity: "xmas", element: "givre", role: "soutien", attack: "stomp", sheet: "a", rig: "christophe", nameTheme: "xmas", breed: "Cheval de trait festif",
     tuning: { hp: 1.08, atk: 1.08, def: 1.05 },
     skill: { name: "Aurore de Noël", text: "Des flocons étincelants infligent {degats} % à tous les ennemis, les gèlent parfois, soignent l'équipe de {soin} % et renforcent son attaque de {buff} %.", fx: "aurore", power: 4.6, hits: 4, area: true, effects: [{ kind: "gel", chance: 0.45, duration: 2 }, { kind: "soin", power: 1.6 }, { kind: "buff", stat: "atk", value: 0.3, duration: 8 }] },
     passive: { name: "Esprit des Fêtes", text: "+{v} % d'attaque à toute l'équipe.", kind: "equipe", stat: "atk", value: 18 },
@@ -268,7 +270,7 @@ export const HORSES: readonly HorseDef[] = [
   }),
   h({
     key: "reindeer", name: "Reindeer", forms: ["Jeune Renne des Neiges", "Tireur du Traîneau Céleste", "Guide Écarlate du Grand Hiver"],
-    rarity: "xmas", element: "feu", role: "assaillant", attack: "charge", sheet: "a", species: "reindeer", breed: "Renne de Noël",
+    rarity: "xmas", element: "feu", role: "assaillant", attack: "charge", sheet: "a", rig: "reindeer", species: "reindeer", breed: "Renne de Noël",
     tuning: { hp: 1.05, atk: 1.1, spd: 1.08 },
     skill: { name: "Charge du Traîneau Étoilé", text: "Son nez écarlate ouvre la voie : une charge fulgurante pour {degats} % de dégâts à une cible, qui la brûle.", fx: "ruee", power: 5.2, hits: 2, area: false, effects: [{ kind: "brulure", power: 0.45, duration: 6 }] },
     passive: { name: "Élan du Grand Hiver", text: "+{v} % de vitesse à toute l'équipe.", kind: "equipe", stat: "spd", value: 16 },
@@ -375,6 +377,7 @@ export function sanitizeHorseDef(raw: unknown): HorseDef | null {
     sheet: template.sheet,
     winged: d.winged ?? template.winged,
     tailShift: typeof d.tailShift === "number" ? d.tailShift : template.tailShift,
+    rig: d.rig === "christophe" || d.rig === "reindeer" ? d.rig : template.rig,
     tuning,
     skill: validSkill ? (d.skill as SkillDef) : template.skill,
     passive: validPassive ? (d.passive as PassiveDef) : template.passive,

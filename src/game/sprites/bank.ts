@@ -9,7 +9,7 @@ import { beastAnchor, beastAnims, buildBeastPuppet, renderBeast, type BeastAnimN
 import { BEAST_CONFIGS } from "./beast-configs";
 import { evolveSprite } from "./evolution-look";
 import { horseAnims, type HorseAnimName } from "./horse-anims";
-import { buildHorsePuppet, horseAnchor, renderHorse, type HorsePuppet } from "./horse-rig";
+import { RIG_OVERRIDES, buildHorsePuppet, horseAnchor, renderHorse, type HorsePuppet } from "./horse-rig";
 import { addGlowOutline, cropImage, mirrorAround, opaqueBox, type PixelImage } from "./pixels";
 
 export interface Frame {
@@ -104,7 +104,7 @@ function horsePuppet(key: string, stage: number): Promise<HorsePuppet> {
   let p = horsePuppets.get(id);
   if (!p) {
     const def = HORSE[key];
-    p = horsePixels(key, stage).then((img) => buildHorsePuppet(img, def.sheet, Boolean(def.winged), def.tailShift));
+    p = horsePixels(key, stage).then((img) => buildHorsePuppet(img, def.sheet, Boolean(def.winged), def.tailShift, def.rig ? RIG_OVERRIDES[def.rig] : undefined));
     horsePuppets.set(id, p);
   }
   return p;

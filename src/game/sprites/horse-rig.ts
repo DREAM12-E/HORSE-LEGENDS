@@ -51,13 +51,17 @@ interface HorseRig {
   withers: Pt;
   mid: Pt;
   bellySeed: readonly Pt[];
+  /** Hauteur du prolongement de la cuisse lointaine cachée (défaut 26). */
+  farExtend?: number;
+  /** Graines supplémentaires de segmentation (label = valeur Part), sans déplacer les articulations. */
+  extraSeeds?: readonly { label: number; path: readonly Pt[] }[];
   overlapHind: readonly [number, number, number, number];
   overlapFore: readonly [number, number, number, number];
   wing?: { near: readonly Pt[]; far: readonly Pt[]; root: Pt };
 }
 
 /** Planche A : gabarit des chevaux terrestres. */
-const RIG_A: HorseRig = {
+export const RIG_A: HorseRig = {
   hindNear: [[57, 96], [62, 113], [41, 142], [40, 172], [44, 185]],
   hindFar: [[73, 98], [74, 114], [64, 143], [70, 171], [76, 180]],
   foreNear: [[127, 102], [121, 122], [121, 151], [119, 173], [124, 187]],
@@ -76,7 +80,7 @@ const RIG_A: HorseRig = {
 };
 
 /** Planche B : gabarit légèrement plus compact, avec ailes éventuelles. */
-const RIG_B: HorseRig = {
+export const RIG_B: HorseRig = {
   hindNear: [[62, 100], [67, 117], [47, 143], [46, 169], [50, 183]],
   hindFar: [[78, 102], [79, 118], [69, 144], [75, 167], [80, 177]],
   foreNear: [[129, 104], [124, 124], [122, 152], [120, 171], [125, 185]],
@@ -98,6 +102,52 @@ const RIG_B: HorseRig = {
     root: [112, 87],
   },
 };
+
+/** Christophe (sprite IA) : queue épaisse coulante à gauche, frontière queue/croupe adaptée. */
+const RIG_CHRISTOPHE: HorseRig = {
+  hindNear: [[52, 100], [54, 122], [47, 147], [44, 171], [46, 187]],
+  hindFar: [[68, 102], [70, 122], [66, 146], [67, 170], [71, 183]],
+  foreNear: [[127, 102], [121, 122], [121, 151], [119, 173], [124, 187]],
+  foreFar: [[143, 102], [139, 122], [136, 150], [135, 171], [141, 183]],
+  belly: [[0, 112], [38, 112], [52, 114], [66, 117], [72, 121], [80, 125], [88, 128], [96, 130], [113, 130], [122, 127], [130, 129], [138, 125], [147, 119], [156, 112], [200, 112]],
+  tailEdge: [[58, 44], [74, 42], [86, 39], [98, 37], [112, 35], [126, 33], [142, 34], [158, 37], [170, 40]],
+  tail: [[32, 84], [25, 102], [21, 124], [20, 144], [22, 158]],
+  neckBase: [127, 94],
+  poll: [155, 44],
+  headPivot: [153, 50],
+  withers: [106, 80],
+  mid: [95, 100],
+  bellySeed: [[62, 132], [84, 128], [108, 128]],
+  farExtend: 12,
+  overlapHind: [34, 72, 92, 122],
+  overlapFore: [110, 136, 98, 132],
+};
+
+/** Reindeer (sprite IA) : petit pompon de queue, ventre bas sous la guirlande, jambes du renne. */
+const RIG_REINDEER: HorseRig = {
+  hindNear: [[50, 102], [42, 125], [37, 149], [37, 170], [37, 186]],
+  hindFar: [[64, 104], [63, 126], [63, 149], [65, 170], [68, 185]],
+  foreNear: [[128, 106], [125, 128], [123, 152], [123, 172], [127, 187]],
+  foreFar: [[145, 106], [143, 128], [142, 152], [143, 172], [148, 185]],
+  belly: [[0, 118], [38, 118], [54, 122], [66, 127], [74, 131], [84, 134], [96, 135], [112, 134], [122, 130], [131, 132], [139, 128], [147, 122], [156, 116], [200, 116]],
+  tailEdge: [[82, 40], [94, 37], [106, 36], [118, 34], [130, 30], [142, 26], [156, 24]],
+  tail: [[34, 92], [29, 103], [28, 114], [28, 121], [30, 127]],
+  neckBase: [127, 94],
+  poll: [153, 46],
+  headPivot: [151, 52],
+  withers: [108, 82],
+  mid: [97, 102],
+  bellySeed: [[48, 136], [72, 135], [96, 134], [112, 133]],
+  // Graine patte arrière proche (label 2) dans le haut de la cuisse : empêche la bande
+  // gauche de la cuisse d'être classée « queue » (les touffes du pompon restent au-dessus).
+  extraSeeds: [{ label: 2, path: [[35, 131], [33, 139]] }],
+  farExtend: 12,
+  overlapHind: [30, 72, 94, 130],
+  overlapFore: [112, 142, 100, 134],
+};
+
+/** Gabarits dédiés aux sprites dont la morphologie sort des planches génériques. */
+export const RIG_OVERRIDES: Record<string, HorseRig> = { christophe: RIG_CHRISTOPHE, reindeer: RIG_REINDEER };
 
 const enum Part {
   None = 0,
@@ -141,30 +191,45 @@ export function hairMask(img: PixelImage, sheet: "a" | "b"): (x: number, y: numb
 /**
  * @param tailShift décale la frontière queue / croupe pour les morphologies massives.
  */
-export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: boolean, tailShift = 0): HorsePuppet {
-  const base = sheet === "a" ? RIG_A : RIG_B;
+export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: boolean, tailShift = 0, rigOverride?: HorseRig): HorsePuppet {
+  const base = rigOverride ?? (sheet === "a" ? RIG_A : RIG_B);
   const rig: HorseRig = tailShift ? { ...base, tailEdge: base.tailEdge.map(([y, x]) => [y, x + tailShift] as const) } : base;
   const { w, h } = img;
   const wing = winged ? rig.wing : undefined;
   const legs = legList(rig);
   const free = (x: number, y: number) => y > table(rig.belly, x);
 
-  const labels = geodesicLabels(img, (x, y) => free(x, y) || (x < table(rig.tailEdge, y) && y > rig.tail[0][1] - 26), [
+  const seedPaths = [
     { label: Part.Tail, path: rig.tail.slice(1) },
     { label: Part.HindNear, path: rig.hindNear.slice(1) },
     { label: Part.HindFar, path: rig.hindFar.slice(1) },
     { label: Part.ForeNear, path: rig.foreNear.slice(1) },
     { label: Part.ForeFar, path: rig.foreFar.slice(1) },
     { label: Part.Body, path: rig.bellySeed },
-  ]);
+    ...(rig.extraSeeds ?? []),
+  ];
+  const labels = geodesicLabels(img, (x, y) => free(x, y) || (x < table(rig.tailEdge, y) && y > rig.tail[0][1] - 26), seedPaths);
+  // Gabarits dédiés : les îlots déconnectés (bout de sabot, mèches…) prennent l'étiquette
+  // de la graine la plus proche, au lieu du rectangle « queue » qui confondait pied et queue.
+  const seedPts = rigOverride ? seedPaths.flatMap(({ label, path }) => path.map(([sx, sy]) => [label, sx, sy] as const)) : [];
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       if (!(img.px[i] >>> 24)) continue;
       const isWing = wing && (inPolygon(x + 0.5, y + 0.5, wing.near) ? Part.WingNear : inPolygon(x + 0.5, y + 0.5, wing.far) ? Part.WingFar : 0);
       if (isWing) labels[i] = isWing;
-      else if (!labels[i])
-        labels[i] = x < table(rig.tailEdge, y) && y > rig.tail[0][1] - 26 && y < rig.tail[4][1] + 24 ? Part.Tail : Part.Body;
+      else if (!labels[i]) {
+        if (seedPts.length && (free(x, y) || (x < table(rig.tailEdge, y) && y > rig.tail[0][1] - 26))) {
+          let best = Infinity;
+          let lab: number = Part.Body;
+          for (const [sl, sx, sy] of seedPts) {
+            const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
+            if (d < best) { best = d; lab = sl; }
+          }
+          labels[i] = lab;
+        } else
+          labels[i] = x < table(rig.tailEdge, y) && y > rig.tail[0][1] - 26 && y < rig.tail[4][1] + 24 ? Part.Tail : Part.Body;
+      }
     }
 
   const pick = (keep: (label: number, x: number, y: number) => boolean) => {
@@ -264,7 +329,7 @@ export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: bool
         while (y0 < edge + 9 && !(legImg.px[y0 * w + x] >>> 24)) y0++;
         const ref = legImg.px[Math.min(h - 1, y0 + 3) * w + x];
         if (y0 >= edge + 9 || !(ref >>> 24)) continue;
-        for (let y = y0; y > y0 - 26 && y > 0; y--) legImg.px[y * w + x] = shade(ref, 0.92);
+        for (let y = y0; y > y0 - (rig.farExtend ?? 26) && y > 0; y--) legImg.px[y * w + x] = shade(ref, 0.92);
       }
     }
     return buildLayer(legImg, 5, chainWeights(pts, true));
