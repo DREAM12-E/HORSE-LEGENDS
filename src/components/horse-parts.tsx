@@ -29,24 +29,18 @@ export const XMAS_CARD_BG = "#5f1120";
 export function HorseCard({ def, owned, selected, inTeam, festive = false, onClick }: { def: HorseDef; owned?: OwnedHorse; selected?: boolean; inTeam?: boolean; festive?: boolean; onClick: () => void }) {
   const r = RARITY[def.rarity];
   const rare = ["legendaire", "mythique", "secret", "xmas"].includes(def.rarity);
-  // Cartes XMAS (Christophe, Reindeer…) : cadre de Noël de l'éleveur sur fond rouge marron, en permanence.
-  const xmas = def.rarity === "xmas";
   return (
     <button
       type="button"
       onClick={() => { audio.play("click"); onClick(); }}
       onPointerEnter={() => audio.play("hover")}
-      className={cx("group relative block text-left transition duration-150 hover:-translate-y-1 hover:brightness-110", !xmas && "frame", !xmas && `frame-${def.rarity}`, owned && rare && "shiny", selected && "z-10 -translate-y-1 brightness-125")}
-      style={xmas ? { backgroundColor: XMAS_CARD_BG, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined } : { borderWidth: 6, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined }}
+      className={cx("frame group relative block text-left transition duration-150 hover:-translate-y-1 hover:brightness-110", `frame-${def.rarity}`, owned && rare && "shiny", selected && "z-10 -translate-y-1 brightness-125")}
+      style={{ borderWidth: 6, filter: selected ? `drop-shadow(0 0 14px ${r.color})` : undefined }}
       aria-label={owned ? `${def.name}, ${r.label}, niveau ${owned.level}` : `Cheval inconnu, ${r.label}`}
     >
-      <span className={cx("relative block overflow-hidden", xmas && "flex items-center justify-center")} style={xmas ? { background: XMAS_CARD_BG, aspectRatio: "640 / 815" } : { background: owned ? `radial-gradient(circle at 50% 78%, ${ELEMENT[def.element].color}55, transparent 68%)` : undefined }}>
-        <Sprite id={def.key} stage={owned?.stage} silhouette={owned ? undefined : "#0d0722"} className={xmas ? "mx-auto block h-auto w-[58%]" : "mx-auto block !h-auto !w-full sm:!h-[186px] sm:!w-[200px]"} />
-        {xmas && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
-        )}
-        {festive && !xmas && (
+      <span className="relative block overflow-hidden" style={{ background: owned ? `radial-gradient(circle at 50% 78%, ${ELEMENT[def.element].color}55, transparent 68%)` : undefined }}>
+        <Sprite id={def.key} stage={owned?.stage} silhouette={owned ? undefined : "#0d0722"} className="mx-auto block !h-auto !w-full sm:!h-[186px] sm:!w-[200px]" />
+        {festive && (
           <>
             <span aria-hidden className="absolute inset-x-0 top-0 h-3 bg-[#0a281466]" style={{
               backgroundImage: "radial-gradient(circle at 10px 55%, #ff4455 2.6px, transparent 3.4px), radial-gradient(circle at 26px 75%, #ffd166 2.6px, transparent 3.4px), radial-gradient(circle at 42px 45%, #5dfbe0 2.6px, transparent 3.4px), radial-gradient(circle at 58px 70%, #ff8f5a 2.6px, transparent 3.4px), radial-gradient(circle at 74px 50%, #b79bff 2.6px, transparent 3.4px)",
@@ -81,13 +75,19 @@ export function HorseStage({ def, stage = 0, silhouette, height = 380, controls 
   const [play, setPlay] = useState<{ anim: AnimName; nonce: number }>({ anim: "idle", nonce: 0 });
   const r = RARITY[def.rarity];
   const region = regionOf(def.key);
+  // Page d'un cheval XMAS : cadre de Noël de l'éleveur sur fond rouge marron, en permanence.
+  const xmas = def.rarity === "xmas";
   return (
     <div className="relative min-h-[300px] w-full overflow-hidden" style={{ height, boxShadow: `inset 0 0 0 3px #120a28, inset 0 0 0 5px ${r.color}` }}>
-      <span className="pixelated absolute inset-0 scale-110 bg-cover bg-bottom" style={{ backgroundImage: backdropUrl(region?.background ?? "prairie"), filter: silhouette ? "brightness(.25) saturate(.4)" : "brightness(.72)" }} />
+      <span className="pixelated absolute inset-0 scale-110 bg-cover bg-bottom" style={xmas ? { background: XMAS_CARD_BG } : { backgroundImage: backdropUrl(region?.background ?? "prairie"), filter: silhouette ? "brightness(.25) saturate(.4)" : "brightness(.72)" }} />
+      {xmas && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={asset("/decor/cadre-noel.png")} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" style={{ imageRendering: "pixelated" }} />
+      )}
       <span className="rays a-spin absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ ["--ray" as string]: r.color, translate: "-50% -50%" }} />
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0d0722cc] to-transparent" />
       <span className="absolute bottom-4 left-1/2 h-9 w-72 -translate-x-1/2 rounded-[50%]" style={{ background: `radial-gradient(ellipse, ${ELEMENT[def.element].color}aa, transparent 70%)` }} />
-      {!silhouette && (def.rarity === "xmas" || festive) && <XmasDecor className="inset-x-0 top-0 h-16" />}
+      {!silhouette && festive && !xmas && <XmasDecor className="inset-x-0 top-0 h-16" />}
       {!silhouette && <HorseAura def={def} stage={stage} className="inset-x-[4%] bottom-2 top-[16%] sm:inset-x-[10%]" />}
       <Sprite id={def.key} stage={stage} anim={play.anim} nonce={play.nonce} box="wide" scale={2} silhouette={silhouette ? "#07030f" : undefined} onEnd={() => setPlay((s) => ({ anim: "idle", nonce: s.nonce + 1 }))} className="absolute bottom-3 left-1/2 max-w-none origin-bottom -translate-x-[47%] tall:scale-[0.78] short:scale-[0.72]" />
       {children}
