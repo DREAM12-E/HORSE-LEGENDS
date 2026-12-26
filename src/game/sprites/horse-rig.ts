@@ -51,6 +51,8 @@ interface HorseRig {
   withers: Pt;
   mid: Pt;
   bellySeed: readonly Pt[];
+  /** Hauteur du prolongement de la cuisse lointaine cachée (défaut 26). */
+  farExtend?: number;
   overlapHind: readonly [number, number, number, number];
   overlapFore: readonly [number, number, number, number];
   wing?: { near: readonly Pt[]; far: readonly Pt[]; root: Pt };
@@ -101,8 +103,8 @@ export const RIG_B: HorseRig = {
 
 /** Christophe (sprite IA) : queue épaisse coulante à gauche, frontière queue/croupe adaptée. */
 const RIG_CHRISTOPHE: HorseRig = {
-  hindNear: [[54, 100], [58, 118], [46, 143], [44, 170], [48, 186]],
-  hindFar: [[70, 102], [72, 118], [64, 142], [68, 170], [72, 182]],
+  hindNear: [[52, 100], [54, 122], [49, 146], [47, 170], [49, 186]],
+  hindFar: [[68, 102], [70, 122], [66, 146], [67, 170], [71, 183]],
   foreNear: [[127, 102], [121, 122], [121, 151], [119, 173], [124, 187]],
   foreFar: [[143, 102], [139, 122], [136, 150], [135, 171], [141, 183]],
   belly: [[0, 112], [38, 112], [52, 114], [66, 117], [72, 121], [80, 125], [88, 128], [96, 130], [113, 130], [122, 127], [130, 129], [138, 125], [147, 119], [156, 112], [200, 112]],
@@ -113,17 +115,18 @@ const RIG_CHRISTOPHE: HorseRig = {
   headPivot: [153, 50],
   withers: [106, 80],
   mid: [95, 100],
-  bellySeed: [[84, 126], [108, 128]],
-  overlapHind: [34, 70, 92, 120],
+  bellySeed: [[62, 132], [84, 128], [108, 128]],
+  farExtend: 12,
+  overlapHind: [34, 72, 92, 122],
   overlapFore: [110, 136, 98, 132],
 };
 
 /** Reindeer (sprite IA) : petit pompon de queue, ventre bas sous la guirlande, jambes du renne. */
 const RIG_REINDEER: HorseRig = {
-  hindNear: [[56, 104], [60, 126], [48, 149], [42, 171], [38, 186]],
-  hindFar: [[72, 106], [74, 126], [66, 149], [66, 171], [68, 184]],
-  foreNear: [[128, 106], [124, 126], [122, 152], [121, 172], [126, 187]],
-  foreFar: [[144, 106], [140, 126], [139, 151], [140, 171], [147, 184]],
+  hindNear: [[50, 102], [44, 124], [39, 148], [37, 170], [37, 186]],
+  hindFar: [[64, 104], [63, 126], [63, 149], [65, 170], [68, 185]],
+  foreNear: [[128, 106], [125, 128], [123, 152], [123, 172], [127, 187]],
+  foreFar: [[145, 106], [143, 128], [142, 152], [143, 172], [148, 185]],
   belly: [[0, 118], [38, 118], [54, 122], [66, 127], [74, 131], [84, 134], [96, 135], [112, 134], [122, 130], [131, 132], [139, 128], [147, 122], [156, 116], [200, 116]],
   tailEdge: [[82, 40], [94, 37], [106, 36], [118, 34], [130, 30], [142, 26], [156, 24]],
   tail: [[34, 92], [29, 103], [28, 114], [30, 124], [34, 131]],
@@ -132,8 +135,9 @@ const RIG_REINDEER: HorseRig = {
   headPivot: [151, 52],
   withers: [108, 82],
   mid: [97, 102],
-  bellySeed: [[64, 134], [92, 135], [112, 133]],
-  overlapHind: [32, 74, 94, 130],
+  bellySeed: [[48, 136], [72, 135], [96, 134], [112, 133]],
+  farExtend: 12,
+  overlapHind: [30, 72, 94, 130],
   overlapFore: [112, 142, 100, 134],
 };
 
@@ -305,7 +309,7 @@ export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: bool
         while (y0 < edge + 9 && !(legImg.px[y0 * w + x] >>> 24)) y0++;
         const ref = legImg.px[Math.min(h - 1, y0 + 3) * w + x];
         if (y0 >= edge + 9 || !(ref >>> 24)) continue;
-        for (let y = y0; y > y0 - 26 && y > 0; y--) legImg.px[y * w + x] = shade(ref, 0.92);
+        for (let y = y0; y > y0 - (rig.farExtend ?? 26) && y > 0; y--) legImg.px[y * w + x] = shade(ref, 0.92);
       }
     }
     return buildLayer(legImg, 5, chainWeights(pts, true));
