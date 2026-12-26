@@ -152,8 +152,30 @@ const RIG_REINDEER: HorseRig = {
   overlapFore: [112, 142, 100, 134],
 };
 
+/** Nebula : planche B + anneau doré gardé dans le corps (l'arc avant était classé patte avant lointaine). */
+const RIG_NEBULA: HorseRig = {
+  hindNear: [[62, 100], [67, 117], [47, 143], [46, 169], [50, 183]],
+  hindFar: [[78, 102], [79, 118], [69, 144], [75, 167], [80, 177]],
+  foreNear: [[129, 104], [124, 124], [122, 152], [120, 171], [125, 185]],
+  foreFar: [[145, 104], [141, 124], [138, 150], [137, 169], [142, 181]],
+  belly: [[0, 116], [44, 116], [58, 118], [70, 118.5], [76, 120], [84, 125], [92, 128.5], [100, 130], [115, 130], [124, 126.5], [132, 129], [140, 126], [148, 121], [156, 115], [200, 115]],
+  tailEdge: [[66, 48], [80, 50], [83, 52], [86, 49], [90, 46.4], [94, 44.6], [98, 43.6], [106, 43], [116, 43.4]],
+  tail: [[52, 86], [36, 92], [31, 113], [31, 136], [22, 160]],
+  neckBase: [129, 97],
+  poll: [152, 50],
+  headPivot: [150, 56],
+  withers: [108, 83],
+  mid: [97, 103],
+  bellySeed: [[90, 130], [111, 131]],
+  // Graine corps (label 6) sur l'arc avant de l'anneau doré, sous le ventre.
+  extraSeeds: [{ label: 6, path: [[144, 128], [150, 130], [160, 132], [167, 133], [172, 130], [167, 127]] }],
+  farExtend: 12,
+  overlapHind: [42, 73, 94, 121],
+  overlapFore: [113, 135, 100, 132],
+};
+
 /** Gabarits dédiés aux sprites dont la morphologie sort des planches génériques. */
-export const RIG_OVERRIDES: Record<string, HorseRig> = { christophe: RIG_CHRISTOPHE, reindeer: RIG_REINDEER };
+export const RIG_OVERRIDES: Record<string, HorseRig> = { christophe: RIG_CHRISTOPHE, reindeer: RIG_REINDEER, nebula: RIG_NEBULA };
 
 const enum Part {
   None = 0,
@@ -335,6 +357,11 @@ export function buildHorsePuppet(img: PixelImage, sheet: "a" | "b", winged: bool
         while (y0 < edge + 9 && !(legImg.px[y0 * w + x] >>> 24)) y0++;
         const ref = legImg.px[Math.min(h - 1, y0 + 3) * w + x];
         if (y0 >= edge + 9 || !(ref >>> 24)) continue;
+        // Colonne continue seulement : un accessoire fin (anneau, guirlande) ne doit pas
+        // déclencher un prolongement vertical (rectangle parasite devant l'anneau de Nebula).
+        let cont = 0;
+        while (y0 + cont < h && (legImg.px[(y0 + cont) * w + x] >>> 24)) cont++;
+        if (cont < 12) continue;
         for (let y = y0; y > y0 - (rig.farExtend ?? 26) && y > 0; y--) legImg.px[y * w + x] = shade(ref, 0.92);
       }
     }
