@@ -70,20 +70,20 @@ export function HorseAura({
   }, [spec]);
 
   const strength = burst ? 1 : stage === 0 ? 0.45 : stage === 1 ? 0.75 : 1;
-  const ringSize = (i: number, count: number) => 46 + i * ((burst ? 30 : 22) / Math.max(1, count));
+  const ringSize = (i: number, count: number) => (burst ? 64 : 78) + i * (30 / Math.max(1, count));
 
   return (
     <span aria-hidden className={cx("pointer-events-none absolute overflow-visible", className)} style={{ opacity: strength }}>
       {/* Halo au sol */}
       <span
-        className="aura-glow absolute bottom-[6%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
+        className="aura-glow absolute bottom-[2%] left-1/2 h-[16%] w-[72%] -translate-x-1/2 rounded-[50%]"
         style={{ background: `radial-gradient(ellipse, ${spec.colors[0]}aa, ${spec.colors[1]}55 45%, transparent 72%)` }}
       />
       {/* Anneaux concentriques à plat sur le sol, en perspective */}
       {Array.from({ length: spec.rings }, (_, i) => (
         <span
           key={i}
-          className="absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2 rounded-[50%] border-2"
+          className="absolute top-[91%] left-1/2 aspect-[2/1] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
           style={
             {
               width: `${ringSize(i, spec.rings)}%`,
@@ -99,7 +99,7 @@ export function HorseAura({
       {/* Motifs de l'anneau externe, propres à l'élément (ils tournent avec lui) */}
       {spec.kind !== "guirlande" && (
         <span
-          className="absolute bottom-[9%] left-1/2 aspect-[2/1] -translate-x-1/2"
+          className="absolute top-[91%] left-1/2 aspect-[2/1] -translate-x-1/2 -translate-y-1/2"
           style={
             {
               width: `${ringSize(spec.rings - 1, spec.rings)}%`,
@@ -150,7 +150,7 @@ export function HorseAura({
         spec.colors.map((c, i) => (
           <span
             key={`burst-${i}`}
-            className="aura-burst absolute bottom-[10%] left-1/2 aspect-[2/1] w-[55%] -translate-x-1/2 rounded-[50%] border-2"
+            className="aura-burst absolute top-[91%] left-1/2 aspect-[2/1] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2"
             style={{ borderColor: c, animationDelay: `${i * 0.22}s`, ["--aura-rx" as string]: "60deg" } as CSSProperties}
           />
         ))}
