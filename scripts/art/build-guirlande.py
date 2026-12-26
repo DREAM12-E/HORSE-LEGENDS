@@ -45,8 +45,11 @@ for y in range(bh):
         if mp[x, y] and not is_wire and a > 40:
             ap[x, y] = (r, g, b, 255)
         else:
-            # Halo blanc : on adoucit légèrement pour ne pas voiler les ciels clairs.
-            fp[x, y] = (r, g, b, a)
+            # Halo blanc transparent derrière la guirlande : retiré (seuls le fil et les douilles restent).
+            sat = max(r, g, b) - min(r, g, b)
+            keep = min(1.0, max(0.0, (sat - 10) / 40))
+            if keep > 0:
+                fp[x, y] = (r, g, b, round(a * keep))
 
 fil.save(OUT_FIL)
 amp.save(OUT_AMP)
