@@ -1,7 +1,7 @@
 /** Formes d'échange entre le serveur et le client. */
 import type { Rarity } from "../data/core";
 import type { HorseDef } from "../data/horses";
-import type { Counters, GearRarity, ItemKey, RelicKey, Slot } from "../data/economy";
+import type { Counters, GearRarity, ItemKey, RelicKey, Slot, XmasOverride } from "../data/economy";
 import { REGIONS, STAGES_PER_REGION, stageRank } from "../data/world";
 import type { OwnedGear, OwnedHorse } from "./progression";
 
@@ -63,6 +63,12 @@ export interface PlayerSnapshot {
   avatarKey: string;
   /** Cheval dont le titre est porté par l'éleveur (niveau max atteint), sinon null. */
   titleKey: string | null;
+  /** Tickets cadeaux de l'événement XMAS DAYS. */
+  xmasTickets: number;
+  /** Forçage administrateur de l'événement XMAS DAYS. */
+  xmasOverride: XmasOverride;
+  /** Événement XMAS DAYS actuellement actif (forçage ou fenêtre automatique). */
+  xmasActive: boolean;
 }
 
 export type GrantedReward =

@@ -159,6 +159,24 @@ export const DAILY_QUESTS: readonly QuestDef[] = [
 ];
 export const DAILY_BONUS: Reward = { gems: 120, tokens: 10 };
 
+/* ------------------------------------------------------- Événement XMAS DAYS */
+/** Forçage administrateur de l'événement (`auto` = fenêtre du 20 décembre au 5 janvier). */
+export type XmasOverride = "auto" | "on" | "off";
+/** Monnaie de l'événement XMAS DAYS. */
+export const XMAS_TICKET_NAME = "Tickets cadeaux";
+/** Fenêtre automatique de l'événement : du 20 décembre au 5 janvier inclus (heure locale). */
+export function xmasInWindow(now = new Date()): boolean {
+  const m = now.getMonth();
+  const d = now.getDate();
+  return (m === 11 && d >= 20) || (m === 0 && d <= 5);
+}
+/** L'événement est-il actif, compte tenu du forçage administrateur ? */
+export function xmasEventActive(override: XmasOverride | undefined, now = new Date()): boolean {
+  if (override === "on") return true;
+  if (override === "off") return false;
+  return xmasInWindow(now);
+}
+
 /* ------------------------------------------------------------------ Succès */
 export type AchievementMetric = CounterKey | "collection" | "regions" | "bestLevel" | "stars" | "reactions" | "counters" | "galops" | "endless" | "bossRush";
 

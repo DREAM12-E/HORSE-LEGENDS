@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { rarityIndex, TEAM_SIZE, type Rarity } from "@/game/data/core";
-import { ACHIEVEMENTS, DAILY_BONUS, DAILY_QUESTS, GEAR_MAX_LEVEL, ITEM, SHOP, SLOTS } from "@/game/data/economy";
+import { ACHIEVEMENTS, DAILY_BONUS, DAILY_QUESTS, GEAR_MAX_LEVEL, ITEM, SHOP, SLOTS, xmasEventActive } from "@/game/data/economy";
 import { HORSE, applyCustomHorseDefs, builtinHorseDef, sanitizeHorseDef, slugifyHorseKey, type HorseDef } from "@/game/data/horses";
 import { verifyAdminCode } from "@/game/admin-auth";
 import { BOSS_DIFFICULTY, buildRun, recommendedFor, type GameMode } from "@/game/data/mechanics";
@@ -483,6 +483,33 @@ export const ACTIONS = {
       me.data[currency] = Math.min(2_000_000_000, Math.max(0, me.data[currency] + delta));
       if (delta > 0 && currency === "coins") me.data.counters.earned += delta;
       return { currency, amount: me.data[currency] };
+    },
+  ),
+
+  adminSetXmasOverride: action(
+    z.object({ code: z.string().min(1).max(64), mode: z.enum(["auto", "on", "off"]) }),
+    (me, { code, mode }) => {
+      requireAdmin(code);
+      me.data.xmasOverride = mode;
+      return { mode, active: xmasEventActive(mode) };
+    },
+  ),
+
+  adminSetXmasTickets: action(
+    z.object({ code: z.string().min(1).max(64), amount: z.number().int().min(0).max(2_000_000_000) }),
+    (me, { code, amount }) => {
+      requireAdmin(code);
+      me.data.xmasTickets = amount;
+      return { amount };
+    },
+  ),
+
+  adminAddXmasTickets: action(
+    z.object({ code: z.string().min(1).max(64), delta: z.number().int().min(-2_000_000_000).max(2_000_000_000) }),
+    (me, { code, delta }) => {
+      requireAdmin(code);
+      me.data.xmasTickets = Math.min(2_000_000_000, Math.max(0, (me.data.xmasTickets ?? 0) + delta));
+      return { amount: me.data.xmasTickets };
     },
   ),
 

@@ -170,9 +170,99 @@ function CurrencyRow({ code, currency, icon, label }: { code: string; currency: 
   );
 }
 
+/* ------------------------------------------------- Événement XMAS DAYS */
+function XmasTicketRow({ code }: { code: string }) {
+  const p = useGame((s) => s.player)!;
+  const act = useGame((s) => s.act);
+  const toast = useGame((s) => s.toast);
+  const [amount, setAmount] = useState("100");
+  const value = toInt(amount, 0);
+  const done = (text: string) => {
+    audio.play("coin");
+    toast(text, "success");
+  };
+  return (
+    <div className="frame-sm frame-slot grid gap-2 p-2">
+      <div className="flex items-center gap-2">
+        <Icon name="gift" size={32} />
+        <span className="flex-1 text-sm text-mist">Tickets cadeaux</span>
+        <b className="pixel text-xl text-gold">{nf(p.xmasTickets)}</b>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <input type="number" min={0} inputMode="numeric" className={cx(field, "!w-28")} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Montant de tickets cadeaux" />
+        {[10, 50, 100, 500].map((n) => (
+          <Button key={n} size="sm" tone="dark" onClick={() => setAmount(String(n))}>
+            {nf(n)}
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <Button tone="green" size="sm" disabled={value <= 0} onClick={() => void act("adminAddXmasTickets", { code, delta: value }).then((r) => r && done(`Tickets cadeaux : +${nf(value)}`))}>
+          + Ajouter
+        </Button>
+        <Button tone="red" size="sm" disabled={value <= 0} onClick={() => void act("adminAddXmasTickets", { code, delta: -value }).then((r) => r && done(`Tickets cadeaux : −${nf(value)}`))}>
+          − Retirer
+        </Button>
+        <Button tone="gold" size="sm" disabled={value < 0} onClick={() => void act("adminSetXmasTickets", { code, amount: value }).then((r) => r && done(`Tickets cadeaux portés à ${nf(value)}`))}>
+          Définir la quantité
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function XmasDaysSection({ code }: { code: string }) {
+  const p = useGame((s) => s.player)!;
+  const act = useGame((s) => s.act);
+  const toast = useGame((s) => s.toast);
+  const modes = [
+    { mode: "auto", label: "Automatique" },
+    { mode: "on", label: "Activé" },
+    { mode: "off", label: "Désactivé" },
+  ] as const;
+  return (
+    <div className="frame-sm frame-gold grid gap-2 p-3">
+      <div className="flex items-center gap-2">
+        <Icon name="gift" size={32} />
+        <b className="pixel flex-1 text-lg leading-tight text-gold">Événement XMAS DAYS</b>
+        <span className={cx("pixel text-sm", p.xmasActive ? "text-[#8df08f]" : "text-mist")}>{p.xmasActive ? "ACTIF" : "INACTIF"}</span>
+      </div>
+      <p className="text-xs text-mist">Automatique du 20 décembre au 5 janvier inclus. Le forçage ci-dessous est prioritaire et conservé après rechargement.</p>
+      <div className="flex flex-wrap gap-1.5">
+        {modes.map(({ mode, label }) => (
+          <Button
+            key={mode}
+            size="sm"
+            tone={p.xmasOverride === mode ? "gold" : "dark"}
+            onClick={() =>
+              void act("adminSetXmasOverride", { code, mode }).then((r) => {
+                if (r) {
+                  audio.play("click");
+                  const now = new Date();
+                  const inWindow = (now.getMonth() === 11 && now.getDate() >= 20) || (now.getMonth() === 0 && now.getDate() <= 5);
+                  const active = mode === "on" || (mode === "auto" && inWindow);
+                  toast(`XMAS DAYS : ${label.toLowerCase()} — événement ${active ? "actif" : "inactif"}`, "success");
+                }
+              })
+            }
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+      {p.xmasActive ? (
+        <XmasTicketRow code={code} />
+      ) : (
+        <p className="text-xs text-mist">Activez l’événement pour modifier les tickets cadeaux.</p>
+      )}
+    </div>
+  );
+}
+
 function CurrenciesTab({ code }: { code: string }) {
   return (
     <div className="grid gap-3">
+      <XmasDaysSection code={code} />
       <CurrencyRow code={code} currency="coins" icon="coin" label="Pièces" />
       <CurrencyRow code={code} currency="gems" icon="gem" label="Diamants (gemmes)" />
       <CurrencyRow code={code} currency="tokens" icon="token" label="Jetons" />
