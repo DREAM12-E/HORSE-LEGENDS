@@ -51,7 +51,7 @@ export interface HorseDef {
   winged?: boolean;
   tailShift?: number;
   /** Gabarit de squelette dédié (sprites IA hors gabarits génériques). */
-  rig?: "christophe" | "reindeer";
+  rig?: "christophe" | "reindeer" | "nebula";
   tuning: Partial<Stats>;
   skill: SkillDef;
   passive: PassiveDef;
@@ -227,7 +227,7 @@ export const HORSES: readonly HorseDef[] = [
   }),
   h({
     key: "nebula", name: "Nébula", forms: ["Cheval des étoiles", "Galaxie en Marche", "Premier Galop de l'Univers"],
-    rarity: "secret", element: "ombre", role: "controleur", attack: "stomp", sheet: "b", tuning: { atk: 1.1 },
+    rarity: "secret", element: "ombre", role: "controleur", attack: "stomp", sheet: "b", rig: "nebula", tuning: { atk: 1.1 },
     skill: { name: "Singularité", text: "Un trou noir aspire les ennemis : {degats} % et {chance} % de chances d'étourdir.", fx: "singularite", power: 6, hits: 6, area: true, effects: [{ kind: "etourdi", chance: 0.8, duration: 2.4 }] },
     passive: { name: "Infini", text: "+{v} % d'attaque à toute l'équipe.", kind: "equipe", stat: "atk", value: 20 },
     lore: "Avant les étoiles, il y eut un galop. Chaque battement de sabot fit naître une galaxie. Il court encore.",
@@ -377,7 +377,7 @@ export function sanitizeHorseDef(raw: unknown): HorseDef | null {
     sheet: template.sheet,
     winged: d.winged ?? template.winged,
     tailShift: typeof d.tailShift === "number" ? d.tailShift : template.tailShift,
-    rig: d.rig === "christophe" || d.rig === "reindeer" ? d.rig : template.rig,
+    rig: d.rig === "christophe" || d.rig === "reindeer" || d.rig === "nebula" ? d.rig : template.rig,
     tuning,
     skill: validSkill ? (d.skill as SkillDef) : template.skill,
     passive: validPassive ? (d.passive as PassiveDef) : template.passive,
