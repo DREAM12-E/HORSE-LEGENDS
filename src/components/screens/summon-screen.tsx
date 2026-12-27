@@ -4,7 +4,7 @@ import { audio } from "@/game/audio";
 import { ELEMENT, RARITIES, RARITY, rarityIndex } from "@/game/data/core";
 import { XMAS_HORSE_CHANCE, XMAS_SUMMON_COST } from "@/game/data/economy";
 import { HORSE } from "@/game/data/horses";
-import { NOEL_REGION, REGIONS } from "@/game/data/world";
+import { NOEL_REGION, NOEL_REGION_VIEW, REGIONS } from "@/game/data/world";
 import { PITY, SUMMON_COST, portalRates } from "@/game/logic/progression";
 import { isUnlocked, type SummonResult } from "@/game/logic/snapshot";
 import { useGame } from "@/game/store";
@@ -40,7 +40,7 @@ function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }
         ))}
       </ul>
       <div className="mt-4 grid gap-1.5 text-sm text-mist">
-        {noel && <p>Chaque appel du portail de Noël offre <b className="text-[#ffb3c1]">{XMAS_HORSE_CHANCE * 100} %</b> de chance de faire venir <b>Christophe</b> ou <b>Reindeer</b> ; en ×10, un cheval de Noël est garanti.</p>}
+        {noel && <p>Chaque ouverture de la boîte cadeau de Noël offre <b className="text-[#ffb3c1]">{XMAS_HORSE_CHANCE * 100} %</b> de chance de faire venir <b>Christophe</b> ou <b>Reindeer</b> ; en ×10, un cheval de Noël est garanti.</p>}
         {!noel && <p>Dix invocations garantissent au moins un cheval <b className="text-[#c58bff]">Épique</b>.</p>}
         {!noel && <p>Un <b className="text-gold">Légendaire</b> ou mieux est assuré au bout de {PITY.legendaire} appels, un <b className="text-[#ff7a90]">Mythique</b> ou mieux au bout de {PITY.mythique}.</p>}
         {region?.luck && <p className="text-[#8df08f]">Portail de monde rare : les hautes raretés y sont plus fréquentes.</p>}
@@ -73,7 +73,7 @@ function Summary({ results, onClose, onAgain, canAgain, noel = false }: { result
           })}
         </div>
         <div className="sticky bottom-0 flex flex-wrap justify-center gap-3 tall:gap-2">
-          <Button tone="dark" size="lg" className="tall:!px-2.5 tall:!text-xl" onClick={onClose}>Retour au portail</Button>
+          <Button tone="dark" size="lg" className="tall:!px-2.5 tall:!text-xl" onClick={onClose}>{noel ? "Retour à la boîte cadeau" : "Retour au portail"}</Button>
           <Button tone="gold" size="lg" className="tall:!px-2.5 tall:!text-xl" disabled={!canAgain} onClick={onAgain}>Encore {noel ? <><Icon name="gift" size={24} /> {XMAS_SUMMON_COST[results.length > 1 ? 10 : 1]}</> : <><Icon name="gem" size={24} /> {SUMMON_COST[results.length > 1 ? 10 : 1]}</>}</Button>
         </div>
       </div>
@@ -85,15 +85,19 @@ export function SummonScreen() {
   const p = useGame((s) => s.player)!;
   const focus = useGame((s) => s.focus);
   const act = useGame((s) => s.act);
+  const regionView = useGame((s) => s.regionView);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<SummonScene | null>(null);
   const [view, setView] = useState<{ mode: SummonMode; index: number }>({ mode: "idle", index: -1 });
   const [results, setResults] = useState<SummonResult[]>([]);
   const [rates, setRates] = useState(false);
-  const banners = [{ key: "ancestral", name: "Ancestral", color: "#a98bff" }, ...(p.xmasActive ? [{ key: "noel", name: "Noël", color: "#ff5a6e" }] : []), ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent }))];
-  const [banner, setBanner] = useState(focus && banners.some((b) => b.key === focus) ? focus : "ancestral");
-  const isNoel = banner === "noel" && p.xmasActive;
-  const region = REGIONS.find((r) => r.key === banner);
+  // La boîte cadeau de Noël n'existe que dans le monde de Noël (Village de Sucre d'Orge).
+  const inNoelWorld = regionView === NOEL_REGION_VIEW && p.xmasActive;
+  const banners = [{ key: "ancestral", name: "Ancestral", color: "#a98bff" }, ...(inNoelWorld ? [{ key: "noel", name: "Boîte de Noël", color: "#ff5a6e" }] : []), ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent }))];
+  const [banner, setBanner] = useState(focus && banners.some((b) => b.key === focus) ? focus : inNoelWorld ? "noel" : "ancestral");
+  const bannerKey = banner === "noel" && !inNoelWorld ? "ancestral" : banner;
+  const isNoel = bannerKey === "noel";
+  const region = REGIONS.find((r) => r.key === bannerKey);
   const stars = isNoel ? ["christophe", "reindeer"] : region ? region.horses : ["genesia", "nebula", "prismalia", "andromede"];
 
   useEffect(() => {
@@ -115,10 +119,11 @@ export function SummonScreen() {
   const worldAccent = isNoel ? NOEL_REGION.accent : region?.accent;
   useEffect(() => {
     sceneRef.current?.setWorld(worldBackdrop ? { background: worldBackdrop, accent: worldAccent ?? "#a98bff" } : null);
-  }, [worldBackdrop, worldAccent]);
+    sceneRef.current?.setNoel(isNoel);
+  }, [worldBackdrop, worldAccent, isNoel]);
 
   const summon = async (count: 1 | 10) => {
-    const r = await act<{ results: SummonResult[] }>("summon", { banner, count });
+    const r = await act<{ results: SummonResult[] }>("summon", { banner: bannerKey, count });
     if (!r) return;
     setResults(r.results);
     sceneRef.current?.start(r.results);
@@ -161,7 +166,7 @@ export function SummonScreen() {
           <div className="flex min-h-0 flex-1 items-start justify-between gap-3 tall:flex-col tall:items-center tall:justify-start">
             <div className="flex max-w-full shrink-0 gap-2 overflow-x-auto pb-1 flat:max-h-full flat:w-60 flat:flex-col flat:overflow-y-auto flat:pr-1 short:w-52">
               {banners.map((b) => (
-                <button key={b.key} type="button" onClick={() => { audio.play("click"); setBanner(b.key); }} className={cx("frame-sm pixel shrink-0 text-left text-lg font-bold transition hover:brightness-125", b.key === banner ? "btn-violet" : "frame-tab")} style={{ color: b.key === banner ? "#ffffff" : b.color }}>{b.name}</button>
+                <button key={b.key} type="button" onClick={() => { audio.play("click"); setBanner(b.key); }} className={cx("frame-sm pixel shrink-0 text-left text-lg font-bold transition hover:brightness-125", b.key === bannerKey ? "btn-violet" : "frame-tab")} style={{ color: b.key === bannerKey ? "#ffffff" : b.color }}>{b.name}</button>
               ))}
             </div>
             <div className="hidden items-center gap-3 tall:flex">
@@ -176,7 +181,7 @@ export function SummonScreen() {
               })}
             </div>
             <Panel className="hidden w-72 flat:block short:w-60">
-              <h2 className="pixel text-xl font-bold leading-tight text-cream">{isNoel ? "Portail de Noël" : region ? region.name : "Portail Ancestral"}</h2>
+              <h2 className="pixel text-xl font-bold leading-tight text-cream">{isNoel ? "Boîte cadeau de Noël" : region ? region.name : "Portail Ancestral"}</h2>
               <p className="mb-2 text-sm text-mist">{isNoel ? "Christophe ou Reindeer à chaque appel (25 %) — un cheval de Noël garanti en ×10 !" : region?.luck ? `Monde ${RARITY[region.rarity].label.toLowerCase()} : hautes raretés plus fréquentes` : region ? "Chevaux favorisés par ce portail" : "Tous les chevaux du monde peuvent répondre à l'appel"}</p>
               <div className="flex gap-2">
                 {stars.map((k) => {
@@ -244,7 +249,7 @@ export function SummonScreen() {
       {mode === "summary" && results.length > 0 && (
         <Summary results={results} noel={isNoel} canAgain={isNoel ? p.xmasTickets >= XMAS_SUMMON_COST[results.length > 1 ? 10 : 1] : p.gems >= SUMMON_COST[results.length > 1 ? 10 : 1]} onClose={() => sceneRef.current?.reset()} onAgain={() => void summon(results.length > 1 ? 10 : 1)} />
       )}
-      {rates && <RatesModal banner={banner} onClose={() => setRates(false)} />}
+      {rates && <RatesModal banner={bannerKey} onClose={() => setRates(false)} />}
     </>
   );
 }

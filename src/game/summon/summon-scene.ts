@@ -1,6 +1,8 @@
 /**
  * Sanctuaire d'invocation : portail de pierre animé, montée en puissance selon la
  * rareté, puis révélations. Légendaire, Mythique et Secret ont leur propre prélude.
+ * Dans le monde de Noël, une boîte cadeau en forme de cheval remplace le portail
+ * et un cheval XMAS se révèle entre guirlandes lumineuses et sapins enneigés.
  */
 import { audio } from "../audio";
 import { drawShadow, loadBackdrop } from "../battle/renderer";
@@ -21,7 +23,8 @@ const R_IN = 57;
 /** Hauteur du sol pendant une révélation : laisse la place au nom du cheval. */
 const FEET = 404;
 const RAINBOW: readonly Rgb[] = [[255, 110, 110], [255, 190, 90], [250, 250, 130], [120, 250, 170], [110, 210, 255], [160, 140, 255], [255, 140, 230]];
-const PRELUDE: Record<Rarity, number> = { commun: 0.55, rare: 0.55, epique: 0.75, legendaire: 1.7, mythique: 2.3, secret: 3.7, xmas: 4.2 };
+const PRELUDE: Record<Rarity, number> = { commun: 0.55, rare: 0.55, epique: 0.75, legendaire: 1.7, mythique: 2.3, secret: 3.7, xmas: 3.4 };
+const XMAS_BULBS: readonly Rgb[] = [[255, 68, 85], [255, 209, 102], [110, 255, 150], [96, 180, 255], [255, 150, 214]];
 
 /** Constellation du premier cheval, tracée étoile après étoile pour les Secrets. */
 const STARS: readonly (readonly [number, number])[] = [[186, 78], [177, 42], [161, 24], [148, 38], [127, 56], [107, 76], [85, 78], [62, 71], [46, 80], [27, 106], [18, 158], [60, 112], [41, 142], [42, 186], [74, 116], [64, 143], [76, 181], [96, 127], [121, 124], [121, 151], [125, 188], [139, 124], [136, 150], [141, 184], [151, 100], [152, 68], [170, 76]];
@@ -100,6 +103,8 @@ export class SummonScene {
   private backdrop: Backdrop | null = null;
   private view: View | null = null;
   private world = "";
+  /** Mode événement : la boîte cadeau de Noël remplace l'arche de pierre. */
+  private noel = false;
   private idle: Rgb = IDLE;
   /** Marges du calque basse définition, pour les écrans très hauts ou très larges. */
   private px = 0;
@@ -149,6 +154,12 @@ export class SummonScene {
     if (name === this.world) return;
     this.world = name;
     void loadBackdrop(name).then((b) => name === this.world && (this.backdrop = b)).catch(() => undefined);
+  }
+
+  /** Bascule entre l'arche de pierre et la boîte cadeau de Noël. */
+  setNoel(on: boolean): void {
+    this.noel = on;
+    if (this.mode === "idle") this.goal = this.idle;
   }
 
   private setMode(mode: SummonMode): void {
@@ -255,6 +266,8 @@ export class SummonScene {
     this.color = blend(this.color, target, k);
     const power = this.mode === "charge" ? 1 + this.t * 2.4 : this.mode === "idle" ? 0.55 : 1.4;
     this.spin += dt * power;
+    // Centre des particules : le cœur du portail, ou le milieu de la boîte cadeau.
+    const cy = this.noel ? 302 : 224;
 
     if (this.mode === "charge") {
       const top = rarityIndex(this.best);
@@ -263,14 +276,14 @@ export class SummonScene {
         this.step += 1;
         const c = RARITY[(["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"] as const)[this.step]].rgb;
         this.goal = c;
-        fx.ring(480, 224, 60, 520, c, { width: 9, flat: 1, dur: 0.6, back: false });
+        fx.ring(480, cy, 60, 520, c, { width: 9, flat: 1, dur: 0.6, back: false });
         fx.shake = 5 + this.step * 3;
         audio.play(this.step >= 3 ? "epic" : "reveal");
       }
       for (let i = 0; i < 5; i++) {
         const a = Math.random() * 6.28;
         const r = rnd(260, 520);
-        fx.spawn({ x: 480 + Math.cos(a) * r, y: 224 + Math.sin(a) * r * 0.7, life: 0.95, size: rnd(3, 8), color: this.color, to: [255, 255, 255], pull: { x: 480, y: 224, force: 1500, swirl: 700 }, drag: 0.8 });
+        fx.spawn({ x: 480 + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.7, life: 0.95, size: rnd(3, 8), color: this.color, to: [255, 255, 255], pull: { x: 480, y: cy, force: 1500, swirl: 700 }, drag: 0.8 });
       }
       fx.shake = Math.max(fx.shake, Math.min(5, this.t * 1.6));
       if (this.t > 1.35 + top * 0.46) {
@@ -282,6 +295,7 @@ export class SummonScene {
       const { rarity } = this.results[this.index];
       if (rarity === "legendaire" && Math.random() < dt * 9) fx.bolt(rnd(60, 900), -20, rnd(200, 760), 470, [255, 206, 90], { width: 6 });
       if (rarity === "mythique") fx.shake = Math.max(fx.shake, 2 + this.t * 4);
+      if (rarity === "xmas" && Math.random() < dt * 26) fx.spawn({ x: rnd(0, 960), y: -10, vy: rnd(60, 140), life: rnd(2, 4), size: rnd(3, 6), shrink: false, color: pickOne([[255, 255, 255], [220, 238, 255]] as Rgb[]), shape: "leaf", sway: 50 });
       if (this.t >= PRELUDE[rarity]) this.reveal();
     } else if (this.mode === "show") {
       const { rarity } = this.results[this.index];
@@ -290,9 +304,10 @@ export class SummonScene {
       if (Math.random() < dt * (4 + i * 9)) fx.spawn({ x: rnd(120, 840), y: rnd(300, 520), vy: rnd(-140, -40), life: rnd(1, 2), size: rnd(3, 7), color: pickOne(colors), shape: i >= 3 ? "star" : "px", back: Math.random() < 0.5 });
       if (rarity === "legendaire" && Math.random() < dt * 16) fx.spawn({ x: rnd(0, 960), y: -10, vy: rnd(70, 150), life: 4, size: rnd(5, 8), shrink: false, color: pickOne([[255, 220, 110], [255, 246, 190]] as Rgb[]), shape: "leaf", sway: 60 });
       if (rarity === "mythique" && Math.random() < dt * 24) fx.spawn({ x: rnd(0, 960), y: 540, vy: rnd(-260, -110), life: 2.4, size: rnd(4, 9), color: pickOne([[255, 90, 110], [190, 60, 255]] as Rgb[]), to: [60, 0, 40], sway: 50 });
+      if (rarity === "xmas" && Math.random() < dt * 22) fx.spawn({ x: rnd(0, 960), y: -10, vy: rnd(60, 140), life: rnd(2, 4), size: rnd(3, 6), shrink: false, color: pickOne([[255, 255, 255], [220, 238, 255]] as Rgb[]), shape: "leaf", sway: 50 });
     } else if (Math.random() < dt * 16) {
       const a = Math.random() * 6.28;
-      fx.spawn({ x: 480 + Math.cos(a) * 150, y: 224 + Math.sin(a) * 150, vx: Math.cos(a) * 26, vy: Math.sin(a) * 26 - 20, life: rnd(1, 2), size: rnd(3, 6), color: this.color, to: [255, 255, 255], shape: "star" });
+      fx.spawn({ x: 480 + Math.cos(a) * 150, y: cy + Math.sin(a) * 150, vx: Math.cos(a) * 26, vy: Math.sin(a) * 26 - 20, life: rnd(1, 2), size: rnd(3, 6), color: this.color, to: [255, 255, 255], shape: "star" });
     }
     if (Math.random() < dt * 5) fx.spawn({ x: rnd(0, 960), y: rnd(0, 300), life: rnd(1.5, 3), size: rnd(2, 5), shrink: false, color: [220, 210, 255], shape: "star", back: true });
     fx.update(dt);
@@ -385,6 +400,219 @@ export class SummonScene {
     c.restore();
   }
 
+  /**
+   * Boîte cadeau de Noël, en basse définition comme le portail. Le corps prend la
+   * couleur de rareté en cours (elle monte en charge jusqu'à tomber sur la rareté
+   * tirée) ; oreilles, crinière et museau sur le couvercle lui donnent légèrement
+   * la forme d'un cheval, avec un fer doré sur le devant.
+   */
+  private drawGiftBox(c: CanvasRenderingContext2D, open = 0): void {
+    const t = this.color;
+    const dark: Rgb = [26, 10, 38];
+    const body = blend(t, dark, 0.34);
+    const lidCol = blend(t, dark, 0.2);
+    const edge = blend(t, dark, 0.58);
+    const ribbon = blend(t, [255, 255, 255], 0.62);
+    const bow = blend(t, [255, 255, 255], 0.82);
+    const gold: Rgb = [255, 209, 102];
+    const mane = blend(t, [30, 14, 26], 0.62);
+    const R = (x: number, y: number, w: number, h: number, col: Rgb, a = 1) => {
+      c.globalAlpha = a;
+      c.fillStyle = css(col);
+      c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+      c.globalAlpha = 1;
+    };
+    const charge = this.mode === "charge";
+    const bob = this.mode === "idle" ? Math.round(Math.sin(this.clock * 2.2) * 2) : 0;
+    const shakeX = charge ? Math.round(rnd(-1, 1) * Math.min(3, this.t * 1.6)) : 0;
+    const cx = 240 + shakeX;
+    const bottom = 214 + bob;
+    // Halo derrière la boîte et ombre au sol.
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    const z = 300 * (1 + Math.sin(this.clock * 2) * 0.04 + (charge ? Math.min(0.3, this.t * 0.12) : 0));
+    c.globalAlpha = 0.5;
+    c.drawImage(glowSprite(t, true), cx - z / 2, bottom - 62 - z / 2, z, z);
+    c.restore();
+    c.beginPath();
+    c.ellipse(cx, bottom + 4, 92, 10, 0, 0, Math.PI * 2);
+    c.fillStyle = css([8, 4, 20], 0.5);
+    c.fill();
+    // Corps de la boîte.
+    const bodyX = cx - 62;
+    const bodyW = 124;
+    const bodyTop = bottom - 58;
+    R(bodyX, bodyTop, bodyW, bottom - bodyTop, body);
+    R(bodyX, bodyTop, bodyW, 5, blend(body, [255, 255, 255], 0.22));
+    R(bodyX, bottom - 7, bodyW, 7, edge);
+    R(bodyX + bodyW - 9, bodyTop, 9, bottom - bodyTop, edge, 0.55);
+    // Motif de flocons pâles.
+    for (let gy = bodyTop + 10; gy < bottom - 12; gy += 14)
+      for (let gx = bodyX + 10; gx < bodyX + bodyW - 12; gx += 16) {
+        if (hash(gx, gy) < 0.66) continue;
+        const s = hash(gy, gx) > 0.5 ? 3 : 2;
+        R(gx, gy, s, s, [255, 255, 255], 0.4);
+      }
+    // Fer à cheval doré sur le devant.
+    const hx = cx - 38;
+    const hy = bodyTop + 20;
+    R(hx, hy, 5, 16, gold);
+    R(hx + 16, hy, 5, 16, gold);
+    R(hx, hy + 14, 21, 5, gold);
+    R(hx + 3, hy + 19, 15, 4, gold);
+    // Ruban vertical et petite queue qui dépasse à gauche, sous le couvercle.
+    R(cx - 8, bodyTop, 16, bottom - bodyTop, ribbon);
+    R(cx - 8, bodyTop, 3, bottom - bodyTop, [255, 255, 255], 0.5);
+    R(bodyX - 7, bodyTop + 3, 7, 14, mane);
+    R(bodyX - 9, bodyTop + 12, 5, 12, mane);
+    // La lumière s'échappe quand le couvercle se soulève.
+    if (open > 0) R(bodyX + 4, bodyTop - 2, bodyW - 8, 4, [255, 255, 255], Math.min(1, open * 1.4));
+    // Couvercle : il sautille pendant la charge et se soulève à l'ouverture.
+    const rattle = charge ? Math.round(Math.abs(Math.sin(this.clock * 28)) * Math.min(4, this.t * 1.8)) : 0;
+    const lidW = 142;
+    const lidH = 24;
+    const lidX = cx - lidW / 2 + open * 18;
+    const lidY = bodyTop - lidH - rattle - open * 20;
+    R(lidX, lidY, lidW, lidH, lidCol);
+    R(lidX, lidY, lidW, 4, blend(lidCol, [255, 255, 255], 0.3));
+    R(lidX, lidY + lidH - 4, lidW, 4, edge);
+    R(lidX + lidW / 2 - 8, lidY, 16, lidH, ribbon);
+    // Oreilles, toupet de crinière, œil et museau : la tête du cheval à droite du couvercle.
+    const ex = lidX + lidW - 42;
+    R(ex + 3, lidY - 9, 6, 9, lidCol);
+    R(ex + 4, lidY - 13, 4, 4, lidCol);
+    R(ex + 19, lidY - 9, 6, 9, lidCol);
+    R(ex + 20, lidY - 13, 4, 4, lidCol);
+    R(ex + 9, lidY - 8, 13, 8, mane);
+    R(ex + 11, lidY - 11, 4, 3, mane);
+    R(ex + 29, lidY + 8, 14, 13, lidCol);
+    R(ex + 38, lidY + 15, 4, 4, edge);
+    R(ex + 23, lidY + 6, 4, 5, [18, 8, 26]);
+    // Nœud du ruban au centre du couvercle.
+    const bx = cx + open * 18;
+    const by = lidY - 8;
+    for (const lx of [bx - 14, bx + 14]) {
+      const widths = [6, 12, 17, 12, 6];
+      widths.forEach((w, i) => R(lx - w / 2, by + (i - 2) * 3, w, 3, i === 2 ? bow : blend(bow, t, 0.25)));
+    }
+    R(bx - 4, by - 3, 8, 8, ribbon);
+    R(bx - 9, by + 6, 4, 8, bow);
+    R(bx + 5, by + 6, 4, 8, bow);
+  }
+
+  /** Sapin de Noël en pixels : couches vertes enneigées, boules et étoile au sommet. */
+  private drawFir(c: CanvasRenderingContext2D, x: number, groundY: number, height: number, phase: number): void {
+    const R = (x0: number, y0: number, w: number, h: number, col: Rgb, a = 1) => {
+      c.globalAlpha = a;
+      c.fillStyle = css(col);
+      c.fillRect(Math.round(x0), Math.round(y0), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+      c.globalAlpha = 1;
+    };
+    const gold: Rgb = [255, 209, 102];
+    R(x - 3, groundY - 8, 6, 8, [110, 70, 34]);
+    const ay = groundY - height;
+    // Silhouette triangulaire en trois étages : la largeur saute à chaque palier.
+    const halfAt = (t: number) => {
+      const tier = Math.min(2, Math.floor(t * 3));
+      const local = t * 3 - tier;
+      return Math.max(2, height * (0.03 + tier * 0.105 + local * 0.085));
+    };
+    for (let y = ay + 1; y < groundY - 4; y += 2) {
+      const t = (y - ay) / height;
+      const half = halfAt(t);
+      const tier = Math.min(2, Math.floor(t * 3));
+      R(x - half, y, half * 2, 2, tier % 2 ? [20, 104, 56] : [15, 88, 46]);
+      if (t * 3 - tier < 0.14)
+        for (let sx = x - half; sx < x + half - 3; sx += 6) if (hash(sx, y) > 0.35) R(sx, y, 4, 2, [240, 248, 255], 0.85);
+      R(x - half, y, 3, 2, [34, 150, 82], 0.8);
+      R(x + half - 4, y, 4, 2, [10, 60, 34], 0.7);
+    }
+    // Boules colorées qui scintillent.
+    for (let k = 0; k < 14; k++) {
+      const yy = groundY - height * (0.1 + 0.8 * hash(k, phase + 1));
+      const half = halfAt((yy - ay) / height);
+      const xx = x + (hash(k * 3 + 1, phase) - 0.5) * 2 * Math.max(1, half - 3);
+      R(xx - 1, yy - 1, 3, 3, XMAS_BULBS[k % XMAS_BULBS.length]);
+      if (Math.sin(this.clock * 5 + k * 1.7 + phase) > 0.35) R(xx - 1, yy - 1, 1, 1, [255, 255, 255], 0.9);
+    }
+    // Étoile dorée au sommet.
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 0.8;
+    c.drawImage(glowSprite(gold), x - 14, ay - 18, 28, 28);
+    c.restore();
+    R(x - 1, ay - 6, 3, 5, gold);
+    R(x - 4, ay - 4, 9, 2, gold);
+    R(x - 2, ay - 7, 5, 1, gold);
+  }
+
+  /**
+   * Décor de Noël de la révélation XMAS : le sol se couvre de neige, les sapins
+   * poussent sur les côtés et les guirlandes lumineuses s'allument en haut.
+   * `p` vaut 0 → 1 pendant le prélude (tout est en place à p = 1, état « show »).
+   */
+  private drawChristmas(c: CanvasRenderingContext2D, p: number): void {
+    const R = (x: number, y: number, w: number, h: number, col: Rgb, a = 1) => {
+      c.globalAlpha = a;
+      c.fillStyle = css(col);
+      c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+      c.globalAlpha = 1;
+    };
+    const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    const groundY = 206;
+    // Sol enneigé.
+    R(-30, groundY, 540, 60, [233, 242, 255]);
+    for (let x = -24; x < 500; x += 16) {
+      const h = hash(x, 7);
+      R(x, groundY - 2 - h * 3, 16, 4 + h * 3, [246, 250, 255]);
+    }
+    // Petits flocons scintillants dans le ciel.
+    for (let i = 0; i < 26; i++) {
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(this.clock * 2.4 + i * 1.3));
+      R(hash(i, 11) * 480, hash(i, 13) * 150 + 8, 2, 2, [255, 255, 255], tw * Math.min(1, p * 3));
+    }
+    // Sapins qui grandissent, des bords vers le centre.
+    const trees: readonly (readonly [number, number, number])[] = [
+      [34, 102, 0],
+      [76, 66, 0.12],
+      [404, 66, 0.12],
+      [446, 102, 0],
+      [116, 46, 0.28],
+      [364, 46, 0.28],
+    ];
+    for (const [x, h, d] of trees) {
+      const g = ease((p - d) * 1.7);
+      if (g > 0.03) this.drawFir(c, x, groundY, h * g, d * 10);
+    }
+    // Guirlandes : fil vert tendu en festons, ampoules qui changent d'éclat.
+    const swags: readonly (readonly [number, number, number, number, number])[] = [
+      [-16, 176, 4, 30, 0],
+      [152, 328, -2, 34, 0.08],
+      [304, 496, 4, 30, 0.16],
+    ];
+    swags.forEach(([x0, x1, y0, sag, delay], si) => {
+      const f = ease((p - delay) * 2.6);
+      if (f <= 0.01) return;
+      const yAt = (u: number) => y0 + sag * (1 - Math.pow(2 * u - 1, 2));
+      const steps = Math.max(2, Math.round(64 * f));
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        R(x0 + (x1 - x0) * u - 1, yAt(u), 2, 2, [18, 84, 44]);
+      }
+      for (let i = 1; i < 12; i++) {
+        const u = (i / 12) * f;
+        if (u <= 0 || u >= 1) continue;
+        const x = x0 + (x1 - x0) * u;
+        const y = yAt(u);
+        const col = XMAS_BULBS[(i + si * 2) % XMAS_BULBS.length];
+        const tw = 0.5 + 0.5 * Math.sin(this.clock * 6 + i * 1.9 + si * 2.1);
+        R(x, y + 1, 1, 3, [18, 84, 44]);
+        R(x - 2, y + 4, 5, 5, blend(col, [255, 255, 255], tw * 0.45));
+        R(x - 1, y + 3, 2, 1, [255, 255, 255], 0.35 + tw * 0.5);
+      }
+    });
+  }
+
   private readonly runeTint = Object.assign(document.createElement("canvas"), { width: 480, height: 270 });
 
   private rays(c: CanvasRenderingContext2D, colors: readonly Rgb[], count: number, alpha: number): void {
@@ -437,7 +665,8 @@ export class SummonScene {
     c.translate(this.px, this.py);
     c.imageSmoothingEnabled = false;
     if (!staging || (this.mode === "prelude" && rarityIndex(current.rarity) < 3)) {
-      this.drawPortal(c);
+      if (this.noel) this.drawGiftBox(c, this.mode === "prelude" ? Math.min(1, this.t / PRELUDE[current.rarity]) : 0);
+      else this.drawPortal(c);
       this.blit();
     }
     fx.drawBack(ctx);
@@ -492,6 +721,11 @@ export class SummonScene {
         c.restore();
         this.blit();
         this.horse(r.horse, "idle", this.clock, 480, FEET, 2, p > 0.86 ? "#ff6d8a" : "#050008");
+      } else if (r.rarity === "xmas") {
+        // Noël : les sapins poussent et les guirlandes s'allument autour du cheval.
+        this.drawChristmas(c, p);
+        this.blit();
+        this.horse(r.horse, "idle", this.clock, 480, FEET, 2, p > 0.8 ? "#ff9db0" : "#0a0518");
       } else {
         this.constellation(c, p);
         this.blit();
@@ -514,6 +748,7 @@ export class SummonScene {
     c.globalAlpha = 0.8;
     c.drawImage(glowSprite(g.mid, true), 120, 178, 240, 46);
     c.restore();
+    if (r.rarity === "xmas" && this.noel) this.drawChristmas(c, 1);
     this.blit();
     drawShadow(ctx, 480, FEET, 320, 0.5);
     const cast = peekClip("horse", r.horse, 0, "cast");

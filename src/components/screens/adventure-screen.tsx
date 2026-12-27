@@ -336,7 +336,7 @@ function NoelMode() {
             <span className="pixel flex items-center gap-1 text-lg text-cream"><Icon name="coin" size={24} />{short(rewards.coins)}</span>
             <span className="pixel flex items-center gap-1 text-lg text-cream"><Icon name="upgrade" size={24} />{short(rewards.horseXp)} XP</span>
             <span className="flex items-center gap-1 text-mist"><Icon name="chest" size={24} />{Math.round(rewards.gearChance * 100)} %</span>
-            <span className="pixel flex items-center gap-1 text-lg text-[#ffb3c1]" title="Tickets cadeaux pour le portail de Noël"><Icon name="gift" size={24} />+{tickets}</span>
+            <span className="pixel flex items-center gap-1 text-lg text-[#ffb3c1]" title="Tickets cadeaux pour la boîte cadeau de Noël"><Icon name="gift" size={24} />+{tickets}</span>
           </div>
           {specialMissing.length > 0 && !record && (
             <p className="flex items-center gap-2 text-[#ffd9e0]">
@@ -345,7 +345,7 @@ function NoelMode() {
             </p>
           )}
           <Button tone="red" size="lg" icon="swords" className="shiny w-full" disabled={!unlocked(stage)} onClick={() => void enterRun("noel", { stage })}>Combattre</Button>
-          <Button tone="dark" size="sm" className="w-full" onClick={() => go("invocation")}>Portail de Noël · tickets cadeaux</Button>
+          <Button tone="dark" size="sm" className="w-full" onClick={() => go("invocation", "noel")}>Boîte cadeau de Noël · tickets cadeaux</Button>
         </div>
       </Panel>
     </div>
