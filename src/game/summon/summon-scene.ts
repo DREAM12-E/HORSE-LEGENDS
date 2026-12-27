@@ -16,6 +16,14 @@ import { drawFrame, drawTinted, frameAt, loadClip, peekClip, type AnimName } fro
 
 export type SummonMode = "idle" | "charge" | "prelude" | "show" | "summary";
 
+/** Éléments détourés du paysage de révélation XMAS fourni par l'éleveur. */
+type XmasArt = {
+  fond: HTMLImageElement;
+  garland: HTMLImageElement;
+  snow: HTMLImageElement;
+  trees: HTMLImageElement[];
+};
+
 const IDLE: Rgb = [126, 92, 255];
 const CX = 240;
 const CY = 112;
@@ -137,6 +145,8 @@ export class SummonScene {
   private giftTint: HTMLCanvasElement | null = null;
   private giftTintBase: Uint8ClampedArray | null = null;
   private giftTintKey = "";
+  private xmasArt: XmasArt | null = null;
+  private xmasArtFailed = false;
   private idle: Rgb = IDLE;
   /** Marges du calque basse définition, pour les écrans très hauts ou très larges. */
   private px = 0;
@@ -191,7 +201,10 @@ export class SummonScene {
   /** Bascule entre l'arche de pierre et la boîte cadeau de Noël. */
   setNoel(on: boolean): void {
     this.noel = on;
-    if (on) this.ensureGiftSprite();
+    if (on) {
+      this.ensureGiftSprite();
+      this.ensureXmasArt();
+    }
     if (this.mode === "idle") this.goal = this.idle;
   }
 
@@ -258,6 +271,34 @@ export class SummonScene {
     } catch {
       return null;
     }
+  }
+
+  /** Éléments du paysage de révélation XMAS, chargés une seule fois. */
+  private ensureXmasArt(): XmasArt | null {
+    if (this.xmasArtFailed) return null;
+    if (!this.xmasArt) {
+      const load = (src: string) => {
+        const img = new Image();
+        img.onerror = () => {
+          this.xmasArtFailed = true;
+        };
+        img.src = asset(src);
+        return img;
+      };
+      this.xmasArt = {
+        fond: load("/decor/noel-revelation-fond.png"),
+        garland: load("/decor/noel-revelation-guirlande.png"),
+        snow: load("/decor/noel-revelation-neige.png"),
+        trees: [
+          load("/decor/noel-revelation-sapin-gauche-grand.png"),
+          load("/decor/noel-revelation-sapin-gauche-petit.png"),
+          load("/decor/noel-revelation-sapin-droite-petit.png"),
+          load("/decor/noel-revelation-sapin-droite-grand.png"),
+        ],
+      };
+    }
+    const all = [this.xmasArt.fond, this.xmasArt.garland, this.xmasArt.snow, ...this.xmasArt.trees];
+    return all.every((i) => i.complete && i.naturalWidth > 0) ? this.xmasArt : null;
   }
 
   private setMode(mode: SummonMode): void {
@@ -612,6 +653,79 @@ export class SummonScene {
   }
 
   /**
+   * Paysage de révélation XMAS détouré du dessin de l'éleveur : le fond lumineux
+   * apparaît en fondu, la neige monte, les sapins poussent depuis le sol et la
+   * guirlande descend du haut — rien n'est figé d'un coup. `p` suit le prélude.
+   */
+  private drawChristmasArt(c: CanvasRenderingContext2D, p: number, art: XmasArt): void {
+    const R = (x: number, y: number, w: number, h: number, col: Rgb, a = 1) => {
+      c.globalAlpha = a;
+      c.fillStyle = css(col);
+      c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+      c.globalAlpha = 1;
+    };
+    const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    const groundY = 206;
+    // Fond lumineux central, en fondu.
+    c.save();
+    c.globalAlpha = ease(p * 1.3);
+    c.drawImage(art.fond, -30, -17, 540, 304);
+    c.restore();
+    // Petits flocons scintillants dans le ciel.
+    for (let i = 0; i < 26; i++) {
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(this.clock * 2.4 + i * 1.3));
+      R(hash(i, 11) * 480, hash(i, 13) * 150 + 8, 2, 2, [255, 255, 255], tw * Math.min(1, p * 3));
+    }
+    // Sol enneigé qui monte en place.
+    const snowF = ease((p - 0.02) * 1.8);
+    const snowY = groundY + (1 - snowF) * 16;
+    R(-30, snowY, 540, 280 - snowY, [233, 242, 255]);
+    for (let x = -24; x < 500; x += 16) {
+      const h = hash(x, 7);
+      R(x, snowY - 2 - h * 3, 16, 4 + h * 3, [246, 250, 255]);
+    }
+    // Bande de neige du dessin, au premier plan.
+    const stripF = ease((p - 0.08) * 1.9);
+    if (stripF > 0.01) {
+      c.save();
+      c.globalAlpha = stripF;
+      c.drawImage(art.snow, -30, groundY + (1 - stripF) * 14, 540, 64);
+      c.restore();
+    }
+    // Sapins qui poussent depuis le sol, les grands d'abord.
+    const treeDefs = [
+      { img: art.trees[0], cx: 34, h: 106, d: 0 },
+      { img: art.trees[1], cx: 76, h: 70, d: 0.14 },
+      { img: art.trees[2], cx: 404, h: 70, d: 0.14 },
+      { img: art.trees[3], cx: 446, h: 106, d: 0 },
+    ] as const;
+    for (const t of treeDefs) {
+      const g = ease((p - t.d) * 1.25);
+      if (g <= 0.03) continue;
+      const dh = t.h * g;
+      const dw = (dh * t.img.naturalWidth) / t.img.naturalHeight;
+      c.drawImage(t.img, t.cx - dw / 2, groundY + 3 - dh, dw, dh);
+    }
+    // Guirlande qui descend du haut et s'allume.
+    const gf = ease((p - 0.04) * 1.7);
+    if (gf > 0.01) {
+      const gw = 540;
+      const gh = (gw * art.garland.naturalHeight) / art.garland.naturalWidth;
+      const gy = -4 - gh + gh * gf;
+      c.save();
+      c.globalAlpha = Math.min(1, gf * 1.6);
+      c.drawImage(art.garland, -30, gy, gw, gh);
+      if (gf >= 1) {
+        // Halo doux qui respire une fois la guirlande en place.
+        c.globalCompositeOperation = "lighter";
+        c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
+        c.drawImage(art.garland, -30, gy, gw, gh);
+      }
+      c.restore();
+    }
+  }
+
+  /**
    * Décor de Noël de la révélation XMAS : le sol se couvre de neige, les sapins
    * poussent sur les côtés et les guirlandes lumineuses s'allument en haut.
    * `p` vaut 0 → 1 pendant le prélude (tout est en place à p = 1, état « show »).
@@ -625,6 +739,11 @@ export class SummonScene {
     };
     const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     const groundY = 206;
+    const art = this.ensureXmasArt();
+    if (art) {
+      this.drawChristmasArt(c, p, art);
+      return;
+    }
     // Sol enneigé.
     R(-30, groundY, 540, 60, [233, 242, 255]);
     for (let x = -24; x < 500; x += 16) {
