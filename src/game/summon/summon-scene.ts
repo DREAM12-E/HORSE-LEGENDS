@@ -30,7 +30,7 @@ const CY = 112;
 const R_OUT = 74;
 const R_IN = 57;
 /** Hauteur du sol pendant une révélation : laisse la place au nom du cheval. */
-const FEET = 404;
+const FEET = 412;
 const RAINBOW: readonly Rgb[] = [[255, 110, 110], [255, 190, 90], [250, 250, 130], [120, 250, 170], [110, 210, 255], [160, 140, 255], [255, 140, 230]];
 const PRELUDE: Record<Rarity, number> = { commun: 0.55, rare: 0.55, epique: 0.75, legendaire: 1.7, mythique: 2.3, secret: 3.7, xmas: 3.4 };
 const XMAS_BULBS: readonly Rgb[] = [[255, 68, 85], [255, 209, 102], [110, 255, 150], [96, 180, 255], [255, 150, 214]];
@@ -666,6 +666,9 @@ export class SummonScene {
     };
     const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     const groundY = 206;
+    // Les éléments détourés sont réduits en douceur (pas d'échantillonnage qui
+    // briserait le fil de la guirlande ni les bords des sapins).
+    c.imageSmoothingEnabled = true;
     // Fond lumineux central, en fondu.
     c.save();
     c.globalAlpha = ease(p * 1.3);
@@ -723,6 +726,7 @@ export class SummonScene {
       }
       c.restore();
     }
+    c.imageSmoothingEnabled = false;
   }
 
   /**
@@ -873,7 +877,7 @@ export class SummonScene {
     if (this.mode === "prelude" && !grand) {
       // Une silhouette lumineuse jaillit du portail.
       const e = p * p;
-      this.horse(r.horse, "run", this.clock, 480 + Math.sin(p * 3) * 30, 250 + e * (FEET - 250), 0.25 + e * 1.75, p > 0.5 ? css(blend(col, [255, 255, 255], 0.5)) : "#ffffff");
+      this.horse(r.horse, "run", this.clock, 480 + Math.sin(p * 3) * 30, 250 + e * (FEET - 250), 0.25 + e * 1.5, p > 0.5 ? css(blend(col, [255, 255, 255], 0.5)) : "#ffffff");
       return;
     }
     if (this.mode === "prelude") {
@@ -886,7 +890,7 @@ export class SummonScene {
         this.rays(c, [[255, 180, 60]], 9, 0.1 + p * 0.4);
         c.restore();
         this.blit();
-        this.horse(r.horse, "run", this.clock, -160 + p * 660, FEET, 2, p > 0.72 ? "#ffd977" : "#1a0d02");
+        this.horse(r.horse, "run", this.clock, -160 + p * 660, FEET, 1.75, p > 0.72 ? "#ffd977" : "#1a0d02");
       } else if (r.rarity === "mythique") {
         const beat = Math.max(0, Math.sin(this.t * 7)) ** 6;
         c.save();
@@ -904,12 +908,12 @@ export class SummonScene {
         }
         c.restore();
         this.blit();
-        this.horse(r.horse, "idle", this.clock, 480, FEET, 2, p > 0.86 ? "#ff6d8a" : "#050008");
+        this.horse(r.horse, "idle", this.clock, 480, FEET, 1.75, p > 0.86 ? "#ff6d8a" : "#050008");
       } else if (r.rarity === "xmas") {
         // Noël : les sapins poussent et les guirlandes s'allument autour du cheval.
         this.drawChristmas(c, p);
         this.blit();
-        this.horse(r.horse, "idle", this.clock, 480, FEET, 2, p > 0.8 ? "#ff9db0" : "#0a0518");
+        this.horse(r.horse, "idle", this.clock, 480, FEET, 1.75, p > 0.8 ? "#ff9db0" : "#0a0518");
       } else {
         this.constellation(c, p);
         this.blit();
@@ -938,10 +942,10 @@ export class SummonScene {
     const cast = peekClip("horse", r.horse, 0, "cast");
     const castTime = cast ? cast.frames.length / cast.fps : 0;
     const rearing = this.t < castTime;
-    this.horse(r.horse, rearing ? "cast" : "idle", rearing ? this.t : this.t - castTime, 480, FEET, 2);
+    this.horse(r.horse, rearing ? "cast" : "idle", rearing ? this.t : this.t - castTime, 480, FEET, 1.75);
     if (this.t < 0.28) {
       ctx.globalAlpha = 1 - this.t / 0.28;
-      this.horse(r.horse, "cast", this.t, 480, FEET, 2, "#ffffff");
+      this.horse(r.horse, "cast", this.t, 480, FEET, 1.75, "#ffffff");
       ctx.globalAlpha = 1;
     }
   }
