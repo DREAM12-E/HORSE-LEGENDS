@@ -106,17 +106,9 @@ export class Backdrop {
       }
     };
     const speed = (y: number) => 0.09 + (Math.max(0, y - horizon) / (270 - horizon)) * 0.46;
-    // L'image peut dépasser les 270 lignes utiles (monde de Noël : 403) : ses vraies
-    // lignes de premier plan couvrent le bas des écrans, sans étirement ni reflet.
-    const real = Math.min(img.height, 270 + below);
-    const hz = Math.min(horizon, real);
-    strip(0, hz, 0, 0.09);
-    for (let y = hz; y < real; y += 2) strip(y, Math.min(2, real - y), y, speed(y));
-    if (real < 270 + below) {
-      // Au-delà du bord du dessin seulement, la dernière bande du premier plan s'étire.
-      const extra = 270 + below - real;
-      const band = Math.min(24, extra);
-      for (let y = 0; y < extra; y++) strip(img.height - band + Math.floor((y * band) / Math.max(1, extra)), 1, real + y, speed(img.height - 1));
-    }
+    strip(0, horizon, 0, 0.09);
+    for (let y = horizon; y < 270; y += 2) strip(y, Math.min(2, 270 - y), y, speed(y));
+    // Sous le bord du dessin, le premier plan se reflète : aucun vide, quel que soit l'écran.
+    for (let y = 0; y < below; y++) strip(269 - y, 1, 270 + y, speed(269));
   }
 }

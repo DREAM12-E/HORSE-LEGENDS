@@ -26,24 +26,19 @@ interface FloatText {
   life: number;
 }
 
-/**
- * Décor doublé en miroir : permet un défilement infini sans couture visible.
- * La hauteur suit celle de l'image du monde (480x270 en général ; le monde de
- * Noël est plus haut, 480x403, son premier plan couvre le bas des écrans).
- */
+/** Décor doublé en miroir : permet un défilement infini sans couture visible. */
 export async function loadBackdrop(name: string): Promise<Backdrop> {
   const img = new Image();
   img.src = asset(`/backgrounds/${name}.png`);
   await img.decode();
-  const h = Math.max(1, Math.round((480 * img.height) / img.width));
   const c = document.createElement("canvas");
   c.width = 960;
-  c.height = h;
+  c.height = 270;
   const g = c.getContext("2d")!;
-  g.drawImage(img, 0, 0, 480, h);
+  g.drawImage(img, 0, 0);
   g.translate(960, 0);
   g.scale(-1, 1);
-  g.drawImage(img, 0, 0, 480, h);
+  g.drawImage(img, 0, 0);
   return new Backdrop(c);
 }
 
