@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { audio } from "@/game/audio";
-import { ELEMENT, RARITIES, RARITY, TEAM_SIZE, type Rarity } from "@/game/data/core";
+import { RARITIES, RARITY, TEAM_SIZE, type Rarity } from "@/game/data/core";
 import { HORSE, HORSES } from "@/game/data/horses";
 import { describePassive, describeSkill, horsePower, horseStats, teamPower } from "@/game/logic/progression";
 import { useGame } from "@/game/store";
@@ -91,7 +91,6 @@ function Detail({ id }: { id: string }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="pixel text-3xl font-bold leading-none"><HorseName def={def} className={def.rarity === "secret" && !isFestiveHorse(def) ? "prismatic" : undefined} style={def.rarity === "secret" ? undefined : { color: RARITY[def.rarity].light }} /></h3>
-          <p className="text-sm" style={{ color: ELEMENT[def.element].color }}>{def.forms[owned.stage]}</p>
         </div>
         <div className="text-right leading-tight">
           <span className="text-xs text-mist">Niv. {owned.level} · Puissance</span>
