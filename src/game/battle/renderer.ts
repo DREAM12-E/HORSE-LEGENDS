@@ -26,19 +26,16 @@ interface FloatText {
   life: number;
 }
 
-/** Décor doublé en miroir : permet un défilement infini sans couture visible. */
+/** Décor d'un monde : une seule image (480×270), affichée en plein écran sans doublon. */
 export async function loadBackdrop(name: string): Promise<Backdrop> {
   const img = new Image();
   img.src = asset(`/backgrounds/${name}.png`);
   await img.decode();
   const c = document.createElement("canvas");
-  c.width = 960;
+  c.width = 480;
   c.height = 270;
   const g = c.getContext("2d")!;
-  g.drawImage(img, 0, 0);
-  g.translate(960, 0);
-  g.scale(-1, 1);
-  g.drawImage(img, 0, 0);
+  g.drawImage(img, 0, 0, 480, 270);
   return new Backdrop(c);
 }
 
