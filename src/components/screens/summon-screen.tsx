@@ -20,7 +20,7 @@ function RatesModal({ onClose, banner }: { onClose: () => void; banner: string }
   const rates = portalRates(region?.luck);
   return (
     <Modal onClose={onClose} label="Probabilités">
-      <Title icon="portal">Probabilités</Title>
+      <Title icon={noel ? "gift" : "portal"}>Probabilités</Title>
       {noel && (
         <ul className="mt-3 grid gap-2">
           <li className="flex items-center gap-3">
@@ -93,9 +93,12 @@ export function SummonScreen() {
   const [rates, setRates] = useState(false);
   // La boîte cadeau de Noël n'existe que dans le monde de Noël (Village de Sucre d'Orge).
   const inNoelWorld = regionView === NOEL_REGION_VIEW && p.xmasActive;
-  const banners = [{ key: "ancestral", name: "Ancestral", color: "#a98bff" }, ...(inNoelWorld ? [{ key: "noel", name: "Boîte de Noël", color: "#ff5a6e" }] : []), ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent }))];
+  // Dans le monde de Noël, seul le gacha cadeau existe : aucun portail des autres mondes.
+  const banners = inNoelWorld
+    ? [{ key: "noel", name: "Boîte de Noël", color: "#ff5a6e", icon: "gift" }]
+    : [{ key: "ancestral", name: "Ancestral", color: "#a98bff", icon: "portal" }, ...REGIONS.filter((_, i) => isUnlocked(p, i, 1)).map((r) => ({ key: r.key, name: r.name, color: r.accent, icon: "portal" }))];
   const [banner, setBanner] = useState(focus && banners.some((b) => b.key === focus) ? focus : inNoelWorld ? "noel" : "ancestral");
-  const bannerKey = banner === "noel" && !inNoelWorld ? "ancestral" : banner;
+  const bannerKey = inNoelWorld ? "noel" : banner === "noel" ? "ancestral" : banner;
   const isNoel = bannerKey === "noel";
   const region = REGIONS.find((r) => r.key === bannerKey);
   const stars = isNoel ? ["christophe", "reindeer"] : region ? region.horses : ["genesia", "nebula", "prismalia", "andromede"];
@@ -166,7 +169,7 @@ export function SummonScreen() {
           <div className="flex min-h-0 flex-1 items-start justify-between gap-3 tall:flex-col tall:items-center tall:justify-start">
             <div className="flex max-w-full shrink-0 gap-2 overflow-x-auto pb-1 flat:max-h-full flat:w-60 flat:flex-col flat:overflow-y-auto flat:pr-1 short:w-52">
               {banners.map((b) => (
-                <button key={b.key} type="button" onClick={() => { audio.play("click"); setBanner(b.key); }} className={cx("frame-sm pixel shrink-0 text-left text-lg font-bold transition hover:brightness-125", b.key === bannerKey ? "btn-violet" : "frame-tab")} style={{ color: b.key === bannerKey ? "#ffffff" : b.color }}>{b.name}</button>
+                <button key={b.key} type="button" onClick={() => { audio.play("click"); setBanner(b.key); }} className={cx("frame-sm pixel inline-flex shrink-0 items-center gap-1.5 text-left text-lg font-bold transition hover:brightness-125", b.key === bannerKey ? "btn-violet" : "frame-tab")} style={{ color: b.key === bannerKey ? "#ffffff" : b.color }}><Icon name={b.icon} size={20} />{b.name}</button>
               ))}
             </div>
             <div className="hidden items-center gap-3 tall:flex">
@@ -181,7 +184,7 @@ export function SummonScreen() {
               })}
             </div>
             <Panel className="hidden w-72 flat:block short:w-60">
-              <h2 className="pixel text-xl font-bold leading-tight text-cream">{isNoel ? "Boîte cadeau de Noël" : region ? region.name : "Portail Ancestral"}</h2>
+              <h2 className="pixel flex items-center gap-2 text-xl font-bold leading-tight text-cream">{isNoel && <Icon name="gift" size={28} />}{isNoel ? "Boîte cadeau de Noël" : region ? region.name : "Portail Ancestral"}</h2>
               <p className="mb-2 text-sm text-mist">{isNoel ? "Christophe ou Reindeer à chaque appel (25 %) — un cheval de Noël garanti en ×10 !" : region?.luck ? `Monde ${RARITY[region.rarity].label.toLowerCase()} : hautes raretés plus fréquentes` : region ? "Chevaux favorisés par ce portail" : "Tous les chevaux du monde peuvent répondre à l'appel"}</p>
               <div className="flex gap-2">
                 {stars.map((k) => {

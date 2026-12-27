@@ -10,6 +10,7 @@ import { metricValue, type GrantedReward, type PlayerSnapshot } from "@/game/log
 import { STANDALONE } from "@/game/assets";
 import { downloadSaveFile, isStoragePersistent } from "@/game/local/session";
 import { forgetSave, useGame, type Screen } from "@/game/store";
+import { NOEL_REGION_VIEW } from "@/game/data/world";
 import { Portrait, Sprite } from "./sprites";
 import { HorseName } from "./horse-name";
 import { ProfilePanel } from "./profile-panel";
@@ -111,6 +112,9 @@ export function NavBar() {
   const p = useGame((s) => s.player)!;
   const screen = useGame((s) => s.screen);
   const go = useGame((s) => s.go);
+  const regionView = useGame((s) => s.regionView);
+  // Dans le monde de Noël, le logo du gacha devient un cadeau au lieu d'un portail.
+  const inNoelWorld = regionView === NOEL_REGION_VIEW && p.xmasActive;
   const alerts = useMemo(() => notices(p), [p]);
   // Téléphone couché : le menu passe en barre latérale pour laisser toute la hauteur au jeu.
   return (
@@ -118,11 +122,12 @@ export function NavBar() {
       <div className="frame frame-panel flex w-full max-w-5xl justify-between gap-0.5 overflow-visible short:flex-col" style={{ borderWidth: 6 }}>
         {NAV.map((n) => {
           const on = n.key === screen;
+          const icon = n.key === "invocation" && inNoelWorld ? "gift" : n.icon;
           return (
             <button key={n.key} type="button" aria-current={on ? "page" : undefined} onClick={() => go(n.key)} onPointerEnter={() => audio.play("hover")} className={cx("group relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 pb-0.5 pt-1 transition short:min-h-0 short:justify-center short:pt-0", on ? "text-gold" : "text-mist hover:text-white")}>
               {on && <span className="frame-sm btn-violet absolute inset-x-0 inset-y-0 -z-0" />}
-              <Icon name={n.icon} size={36} className="relative transition-transform group-hover:-translate-y-0.5 sm:hidden" />
-              <Icon name={n.icon} size={48} className={cx("relative hidden transition-transform group-hover:-translate-y-1.5 sm:block short:-my-1.5", on ? "-mt-3" : "-mt-1")} />
+              <Icon name={icon} size={36} className="relative transition-transform group-hover:-translate-y-0.5 sm:hidden" />
+              <Icon name={icon} size={48} className={cx("relative hidden transition-transform group-hover:-translate-y-1.5 sm:block short:-my-1.5", on ? "-mt-3" : "-mt-1")} />
               <span className="pixel outlined-sm relative hidden max-w-full truncate text-sm font-bold leading-none sm:block lg:text-base short:text-xs">{n.label}</span>
               {alerts[n.key] && <Dot className="right-0 top-0 short:!right-0 !h-3.5 !w-3.5 !text-[9px] sm:right-3 sm:!h-5 sm:!w-5 sm:!text-xs" />}
             </button>
