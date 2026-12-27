@@ -104,8 +104,11 @@ export class Backdrop {
     if (low.height !== IH + below) low.height = IH + below;
     const g = low.getContext("2d")!;
     g.imageSmoothingEnabled = false;
+    // Fenêtre sur le panorama : centrée sur la couture du miroir quand l'image
+    // seule ne couvre pas la largeur ; sinon l'image entière commence à gauche.
+    const base = W >= PW ? 0 : (PW - W) / 2;
     const strip = (sy: number, sh: number, dy: number, factor: number) => {
-      let sx = (((Math.round(scroll * factor * s) + PW / 2 - W / 2) % PW) + PW) % PW;
+      let sx = (((Math.round(scroll * factor * s) + base) % PW) + PW) % PW;
       for (let x = 0; x < W; ) {
         const n = Math.min(W - x, PW - sx);
         g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
