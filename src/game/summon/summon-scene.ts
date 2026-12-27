@@ -20,7 +20,6 @@ export type SummonMode = "idle" | "charge" | "prelude" | "show" | "summary";
 type XmasArt = {
   fond: HTMLImageElement;
   garland: HTMLImageElement;
-  snow: HTMLImageElement;
   trees: HTMLImageElement[];
 };
 
@@ -288,16 +287,16 @@ export class SummonScene {
       this.xmasArt = {
         fond: load("/decor/noel-revelation-fond.png"),
         garland: load("/decor/noel-revelation-guirlande.png"),
-        snow: load("/decor/noel-revelation-neige.png"),
         trees: [
-          load("/decor/noel-revelation-sapin-gauche-grand.png"),
-          load("/decor/noel-revelation-sapin-gauche-petit.png"),
-          load("/decor/noel-revelation-sapin-droite-petit.png"),
-          load("/decor/noel-revelation-sapin-droite-grand.png"),
+          load("/decor/noel-revelation-sapin-1.png"),
+          load("/decor/noel-revelation-sapin-2.png"),
+          load("/decor/noel-revelation-sapin-3.png"),
+          load("/decor/noel-revelation-sapin-4.png"),
+          load("/decor/noel-revelation-sapin-5.png"),
         ],
       };
     }
-    const all = [this.xmasArt.fond, this.xmasArt.garland, this.xmasArt.snow, ...this.xmasArt.trees];
+    const all = [this.xmasArt.fond, this.xmasArt.garland, ...this.xmasArt.trees];
     return all.every((i) => i.complete && i.naturalWidth > 0) ? this.xmasArt : null;
   }
 
@@ -669,52 +668,39 @@ export class SummonScene {
     // Les éléments détourés sont réduits en douceur (pas d'échantillonnage qui
     // briserait le fil de la guirlande ni les bords des sapins).
     c.imageSmoothingEnabled = true;
-    // Fond lumineux central, en fondu.
+    // Fond étoilé (neige incluse), en fondu puis il monte en place.
+    const fondF = ease(p * 1.3);
     c.save();
-    c.globalAlpha = ease(p * 1.3);
-    c.drawImage(art.fond, -30, -17, 540, 304);
+    c.globalAlpha = fondF;
+    c.drawImage(art.fond, -30, -17 + (1 - fondF) * 10, 540, 304);
     c.restore();
     // Petits flocons scintillants dans le ciel.
     for (let i = 0; i < 26; i++) {
       const tw = 0.4 + 0.6 * Math.abs(Math.sin(this.clock * 2.4 + i * 1.3));
       R(hash(i, 11) * 480, hash(i, 13) * 150 + 8, 2, 2, [255, 255, 255], tw * Math.min(1, p * 3));
     }
-    // Sol enneigé qui monte en place.
-    const snowF = ease((p - 0.02) * 1.8);
-    const snowY = groundY + (1 - snowF) * 16;
-    R(-30, snowY, 540, 280 - snowY, [233, 242, 255]);
-    for (let x = -24; x < 500; x += 16) {
-      const h = hash(x, 7);
-      R(x, snowY - 2 - h * 3, 16, 4 + h * 3, [246, 250, 255]);
-    }
-    // Bande de neige du dessin, au premier plan.
-    const stripF = ease((p - 0.08) * 1.9);
-    if (stripF > 0.01) {
-      c.save();
-      c.globalAlpha = stripF;
-      c.drawImage(art.snow, -30, groundY + (1 - stripF) * 14, 540, 64);
-      c.restore();
-    }
     // Sapins qui poussent depuis le sol, les grands d'abord.
     const treeDefs = [
-      { img: art.trees[0], cx: 34, h: 106, d: 0 },
-      { img: art.trees[1], cx: 76, h: 70, d: 0.14 },
-      { img: art.trees[2], cx: 404, h: 70, d: 0.14 },
-      { img: art.trees[3], cx: 446, h: 106, d: 0 },
+      { img: art.trees[0], cx: 30, h: 110, d: 0, by: 209 },
+      { img: art.trees[1], cx: 98, h: 82, d: 0.12, by: 216 },
+      { img: art.trees[3], cx: 160, h: 58, d: 0.24, by: 222 },
+      { img: art.trees[3], cx: 320, h: 58, d: 0.24, by: 222 },
+      { img: art.trees[2], cx: 382, h: 82, d: 0.12, by: 216 },
+      { img: art.trees[4], cx: 450, h: 110, d: 0, by: 209 },
     ] as const;
     for (const t of treeDefs) {
       const g = ease((p - t.d) * 1.25);
       if (g <= 0.03) continue;
       const dh = t.h * g;
       const dw = (dh * t.img.naturalWidth) / t.img.naturalHeight;
-      c.drawImage(t.img, t.cx - dw / 2, groundY + 3 - dh, dw, dh);
+      c.drawImage(t.img, t.cx - dw / 2, t.by - dh, dw, dh);
     }
     // Guirlande qui descend du haut et s'allume.
     const gf = ease((p - 0.04) * 1.7);
     if (gf > 0.01) {
       const gw = 540;
       const gh = (gw * art.garland.naturalHeight) / art.garland.naturalWidth;
-      const gy = -4 - gh + gh * gf;
+      const gy = -14 - gh + gh * gf;
       c.save();
       c.globalAlpha = Math.min(1, gf * 1.6);
       c.drawImage(art.garland, -30, gy, gw, gh);
