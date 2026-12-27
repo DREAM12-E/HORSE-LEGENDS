@@ -27,8 +27,9 @@ interface FloatText {
 }
 
 /**
- * Décor en image unique (480x270), sans double panoramique : le défilement la
- * répète dans le même sens. Seul le bas de l'écran reçoit un miroir parallèle
+ * Décor en image unique à sa résolution native (480x270, ou 960x540 pour le monde
+ * de Noël afin qu'il reste net à l'écran), sans double panoramique : le défilement
+ * la répète dans le même sens. Seul le bas de l'écran reçoit un miroir parallèle
  * (le premier plan se reflète sous le bord du dessin, dans Backdrop).
  */
 export async function loadBackdrop(name: string): Promise<Backdrop> {

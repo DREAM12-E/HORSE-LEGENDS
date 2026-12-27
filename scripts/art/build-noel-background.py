@@ -2,9 +2,12 @@
 """Génère le décor du Village de Sucre d'Orge (monde de Noël).
 
 Source : `noel-village-source.png` (paysage hivernal festif sous les aurores,
-fourni par l'éleveur), recadrée au centre en 16:9 puis réduite au format commun
-des décors du jeu.
-Sortie : public/backgrounds/noel.png (480x270).
+fourni par l'éleveur), recadrée au centre en 16:9 puis réduite en 960x540 : le
+double de la taille des autres décors (480x270), pour rester net à l'écran
+(le moteur affiche les décors à leur résolution native) au lieu d'être réduit
+puis ré-agrandi, ce qui rendait l'image floue et pixelisée. Palette limitée à
+256 couleurs : même rendu pixel art, fichier léger.
+Sortie : public/backgrounds/noel.png (960x540).
 Nécessite Pillow : pip install pillow
 """
 from pathlib import Path
@@ -23,7 +26,8 @@ def main():
     target_w = min(w, round(h * 16 / 9))
     x0 = (w - target_w) // 2
     img = img.crop((x0, 0, x0 + target_w, h))
-    img = img.resize((480, 270), Image.LANCZOS)
+    img = img.resize((960, 540), Image.LANCZOS)
+    img = img.quantize(colors=256, method=Image.MEDIANCUT)
     img.save(OUT, optimize=True)
     print("OK", OUT, img.size)
 

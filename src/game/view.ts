@@ -83,21 +83,27 @@ export class Backdrop {
 
   /** À appeler avec un contexte déjà placé en unités du monde. */
   draw(ctx: CanvasRenderingContext2D, v: View, scroll: number, ground: number): void {
-    const px = 2 * v.r;
-    const W = Math.ceil(v.w / px / 2) * 2 + 16;
-    const below = Math.max(0, Math.min(130, Math.ceil((v.y + v.h - 540) / px) + 8));
+    // Résolution native de l'image du monde : 480x270 en général, 960x540 pour le
+    // monde de Noël (s = 2, pixels deux fois plus fins à l'écran, image nette
+    // au lieu d'être réduite puis ré-agrandie).
+    const s = this.img.height / 270;
+    const px = (2 * v.r) / s;
+    const W = Math.ceil(v.w / px / 2) * 2 + 16 * s;
+    const below = Math.max(0, Math.min(130 * s, Math.ceil((v.y + v.h - 540) / px) + 8 * s));
     const key = `${W}:${below}:${Math.round(scroll * 0.55)}:${ground}`;
     if (key !== this.key) {
       this.key = key;
-      this.paint(W, below, scroll, Math.round(ground * 270));
+      this.paint(W, below, scroll, Math.round(ground * this.img.height));
     }
-    ctx.drawImage(this.low, 480 - W * v.r, 540 - 540 * v.r, W * px, (270 + below) * px);
+    ctx.drawImage(this.low, 480 - (W * px) / 2, 540 - 540 * v.r, W * px, (this.img.height + below) * px);
   }
 
   private paint(W: number, below: number, scroll: number, horizon: number): void {
     const { low, img } = this;
+    const IH = img.height;
+    const s = IH / 270;
     if (low.width !== W) low.width = W;
-    if (low.height !== 270 + below) low.height = 270 + below;
+    if (low.height !== IH + below) low.height = IH + below;
     const g = low.getContext("2d")!;
     g.imageSmoothingEnabled = false;
     // Image unique répétée dans le même sens pour le défilement (pas de double
@@ -106,7 +112,7 @@ export class Backdrop {
     const PW = img.width;
     const base = W >= PW ? 0 : (PW - W) / 2;
     const strip = (sy: number, sh: number, dy: number, factor: number) => {
-      let sx = (((Math.round(scroll * factor) + base) % PW) + PW) % PW;
+      let sx = (((Math.round(scroll * factor * s) + base) % PW) + PW) % PW;
       for (let x = 0; x < W; ) {
         const n = Math.min(W - x, PW - sx);
         g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
@@ -114,10 +120,12 @@ export class Backdrop {
         sx = 0;
       }
     };
-    const speed = (y: number) => 0.09 + (Math.max(0, y - horizon) / (270 - horizon)) * 0.46;
-    strip(0, horizon, 0, 0.09);
-    for (let y = horizon; y < 270; y += 2) strip(y, Math.min(2, 270 - y), y, speed(y));
+    const hz = Math.min(horizon, IH);
+    const speed = (y: number) => 0.09 + (Math.max(0, y - hz) / Math.max(1, IH - hz)) * 0.46;
+    strip(0, hz, 0, 0.09);
+    const step = Math.max(1, Math.round(2 * s));
+    for (let y = hz; y < IH; y += step) strip(y, Math.min(step, IH - y), y, speed(y));
     // Sous le bord du dessin, le premier plan se reflète : aucun vide, quel que soit l'écran.
-    for (let y = 0; y < below; y++) strip(269 - y, 1, 270 + y, speed(269));
+    for (let y = 0; y < below; y++) strip(IH - 1 - y, 1, IH + y, speed(IH - 1));
   }
 }
