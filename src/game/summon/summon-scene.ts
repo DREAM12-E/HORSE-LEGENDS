@@ -359,8 +359,11 @@ export class SummonScene {
     const { fx } = this;
     this.clock += dt;
     this.t += dt;
-    const k = Math.min(1, dt * 4);
-    const target = this.goal === RARITY.secret.rgb ? RAINBOW[Math.floor(this.clock * 9) % RAINBOW.length] : this.goal;
+    // Monde de Noël : la couleur du cadeau s'installe plus vite, mais chaque
+    // couleur reste affichée plus longtemps (voir le pas de charge plus bas).
+    const k = Math.min(1, dt * (this.noel ? 9 : 4));
+    const rainbowRate = this.noel ? 5 : 9;
+    const target = this.goal === RARITY.secret.rgb ? RAINBOW[Math.floor(this.clock * rainbowRate) % RAINBOW.length] : this.goal;
     this.color = blend(this.color, target, k);
     const power = this.mode === "charge" ? 1 + this.t * 2.4 : this.mode === "idle" ? 0.55 : 1.4;
     this.spin += dt * power;
@@ -369,7 +372,8 @@ export class SummonScene {
 
     if (this.mode === "charge") {
       const top = rarityIndex(this.best);
-      const at = 0.9 + this.step * 0.46;
+      const pace = this.noel ? 0.7 : 0.46;
+      const at = 0.9 + this.step * pace;
       if (this.step < top && this.t > at) {
         this.step += 1;
         const c = RARITY[(["commun", "rare", "epique", "legendaire", "mythique", "secret", "xmas"] as const)[this.step]].rgb;
@@ -384,7 +388,7 @@ export class SummonScene {
         fx.spawn({ x: 480 + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.7, life: 0.95, size: rnd(3, 8), color: this.color, to: [255, 255, 255], pull: { x: 480, y: cy, force: 1500, swirl: 700 }, drag: 0.8 });
       }
       fx.shake = Math.max(fx.shake, Math.min(5, this.t * 1.6));
-      if (this.t > 1.35 + top * 0.46) {
+      if (this.t > 1.35 + top * pace) {
         fx.setFlash([255, 255, 255], 1, 2);
         this.index = 0;
         this.beginPrelude();
