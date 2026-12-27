@@ -108,7 +108,9 @@ export class Backdrop {
     const speed = (y: number) => 0.09 + (Math.max(0, y - horizon) / (270 - horizon)) * 0.46;
     strip(0, horizon, 0, 0.09);
     for (let y = horizon; y < 270; y += 2) strip(y, Math.min(2, 270 - y), y, speed(y));
-    // Sous le bord du dessin, le premier plan se reflète : aucun vide, quel que soit l'écran.
-    for (let y = 0; y < below; y++) strip(269 - y, 1, 270 + y, speed(269));
+    // Sous le bord du dessin, la dernière bande du premier plan s'étire vers le bas
+    // (pas de reflet inversé) : aucun vide, quel que soit l'écran.
+    const band = Math.min(24, below);
+    for (let y = 0; y < below; y++) strip(270 - band + Math.floor((y * band) / Math.max(1, below)), 1, 270 + y, speed(269));
   }
 }
