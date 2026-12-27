@@ -288,11 +288,8 @@ export class SummonScene {
         fond: load("/decor/noel-revelation-fond.png"),
         garland: load("/decor/noel-revelation-guirlande.png"),
         trees: [
-          load("/decor/noel-revelation-sapin-1.png"),
-          load("/decor/noel-revelation-sapin-2.png"),
-          load("/decor/noel-revelation-sapin-3.png"),
-          load("/decor/noel-revelation-sapin-4.png"),
-          load("/decor/noel-revelation-sapin-5.png"),
+          load("/decor/noel-revelation-sapins-gauche.png"),
+          load("/decor/noel-revelation-sapins-droite.png"),
         ],
       };
     }
@@ -672,7 +669,7 @@ export class SummonScene {
     const fondF = ease(p * 1.3);
     c.save();
     c.globalAlpha = fondF;
-    c.drawImage(art.fond, -30, -17 + (1 - fondF) * 10, 540, 304);
+    c.drawImage(art.fond, -30, -50 + (1 - fondF) * 8, 540, 320);
     c.restore();
     // Petits flocons scintillants dans le ciel.
     for (let i = 0; i < 26; i++) {
@@ -681,12 +678,8 @@ export class SummonScene {
     }
     // Sapins qui poussent depuis le sol, les grands d'abord.
     const treeDefs = [
-      { img: art.trees[0], cx: 30, h: 110, d: 0, by: 209 },
-      { img: art.trees[1], cx: 98, h: 82, d: 0.12, by: 216 },
-      { img: art.trees[3], cx: 160, h: 58, d: 0.24, by: 222 },
-      { img: art.trees[3], cx: 320, h: 58, d: 0.24, by: 222 },
-      { img: art.trees[2], cx: 382, h: 82, d: 0.12, by: 216 },
-      { img: art.trees[4], cx: 450, h: 110, d: 0, by: 209 },
+      { img: art.trees[0], cx: 66, h: 126, d: 0, by: 211 },
+      { img: art.trees[1], cx: 414, h: 126, d: 0.06, by: 211 },
     ] as const;
     for (const t of treeDefs) {
       const g = ease((p - t.d) * 1.25);
@@ -700,7 +693,7 @@ export class SummonScene {
     if (gf > 0.01) {
       const gw = 540;
       const gh = (gw * art.garland.naturalHeight) / art.garland.naturalWidth;
-      const gy = -14 - gh + gh * gf;
+      const gy = -8 - gh + gh * gf;
       c.save();
       c.globalAlpha = Math.min(1, gf * 1.6);
       c.drawImage(art.garland, -30, gy, gw, gh);

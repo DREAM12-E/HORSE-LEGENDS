@@ -40,12 +40,10 @@ fw, fh = fond_src.size
 cw = round(fh * 16 / 9)
 x0 = (fw - cw) // 2
 save(fond_src.crop((x0, 0, x0 + cw, fh)).resize((720, 405), Image.LANCZOS), "noel-revelation-fond.png")
-# La rangée de guirlande du haut de la planche.
-save(cut(sheet.crop((80, 14, 1252, 188)), 900), "noel-revelation-guirlande.png")
-# Les cinq sapins de la planche, de gauche à droite.
-save(cut(sheet.crop((8, 300, 330, 828)), 220), "noel-revelation-sapin-1.png")
-save(cut(sheet.crop((350, 400, 625, 828)), 190), "noel-revelation-sapin-2.png")
-save(cut(sheet.crop((615, 400, 895, 828)), 190), "noel-revelation-sapin-3.png")
-save(cut(sheet.crop((885, 500, 1065, 828)), 150), "noel-revelation-sapin-4.png")
-save(cut(sheet.crop((1065, 350, 1370, 828)), 220), "noel-revelation-sapin-5.png")
+# La rangée de guirlande, d'un bord à l'autre en haut de la planche.
+save(cut(sheet.crop((0, 8, 1672, 182)), 1100), "noel-revelation-guirlande.png")
+# Les deux bouquets de sapins aux coins de la planche (grand + petit ensemble,
+# pour ne jamais couper un sapin dans son voisin).
+save(cut(sheet.crop((0, 460, 435, 918)), 260), "noel-revelation-sapins-gauche.png")
+save(cut(sheet.crop((1265, 475, 1672, 918)), 260), "noel-revelation-sapins-droite.png")
 print("OK")
