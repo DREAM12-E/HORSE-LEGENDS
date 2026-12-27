@@ -705,28 +705,27 @@ export class SummonScene {
       }
       c.restore();
     }
-    // Guirlandes latérales, en parallèle le long des deux bords : même dessin
-    // tourné d'un quart de tour (ampoules vers l'intérieur), qui glissent en place.
-    const sideGarland = (sign: -1 | 1, delay: number) => {
+    // Guirlandes latérales, toujours bien horizontales : deux petits segments
+    // qui glissent depuis les bords, un à gauche et un à droite, sous la première.
+    const sideGarland = (x: number, delay: number) => {
       const f = ease((p - delay) * 1.7);
       if (f <= 0.01) return;
-      const len = 240;
-      const thick = (len * art.garland.naturalHeight) / art.garland.naturalWidth;
-      const cx = (sign < 0 ? 13 : 467) + sign * (1 - f) * 46;
+      const w = 200;
+      const h = (w * art.garland.naturalHeight) / art.garland.naturalWidth;
+      const gx = x + (x < 240 ? -1 : 1) * (1 - f) * 130;
+      const gy = 54 - h + h * f;
       c.save();
       c.globalAlpha = Math.min(1, f * 1.6);
-      c.translate(cx, 152);
-      c.rotate(sign < 0 ? -Math.PI / 2 : Math.PI / 2);
-      c.drawImage(art.garland, -len / 2, -thick / 2, len, thick);
+      c.drawImage(art.garland, gx, gy, w, h);
       if (f >= 1) {
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
-        c.drawImage(art.garland, -len / 2, -thick / 2, len, thick);
+        c.drawImage(art.garland, gx, gy, w, h);
       }
       c.restore();
     };
-    sideGarland(-1, 0.18);
-    sideGarland(1, 0.26);
+    sideGarland(4, 0.16);
+    sideGarland(276, 0.24);
     c.imageSmoothingEnabled = false;
   }
 
