@@ -70,11 +70,7 @@ export function watchView(canvas: HTMLCanvasElement, framing: Framing, onView: (
 /** Hauteur du sol d'une région (unités du décor) reportée dans le cadrage courant. */
 export const floorOf = (floor: number, v: View): number => 540 - (540 - floor) * v.r;
 
-/**
- * Décor d'une région : l'image unique du monde, en plein écran (recadrage « cover »
- * ancré en bas, sans miroir ni répétition). Le léger défilement translate le
- * recadrage dans les marges, puis l'image reste fixe.
- */
+/** Décor d'une région : défilement en perspective, prolongé à l'infini sur les côtés et sous le sol. */
 export class Backdrop {
   private readonly low = document.createElement("canvas");
   private key = "";
@@ -82,34 +78,37 @@ export class Backdrop {
   constructor(private readonly img: HTMLCanvasElement) {}
 
   /** À appeler avec un contexte déjà placé en unités du monde. */
-  draw(ctx: CanvasRenderingContext2D, v: View, scroll: number, _ground: number): void {
+  draw(ctx: CanvasRenderingContext2D, v: View, scroll: number, ground: number): void {
     const px = 2 * v.r;
     const W = Math.ceil(v.w / px / 2) * 2 + 16;
     const below = Math.max(0, Math.min(130, Math.ceil((v.y + v.h - 540) / px) + 8));
-    const key = `${W}:${below}:${Math.round(scroll * 0.5)}`;
+    const key = `${W}:${below}:${Math.round(scroll * 0.55)}:${ground}`;
     if (key !== this.key) {
       this.key = key;
-      this.paint(W, below, scroll);
+      this.paint(W, below, scroll, Math.round(ground * 270));
     }
     ctx.drawImage(this.low, 480 - W * v.r, 540 - 540 * v.r, W * px, (270 + below) * px);
   }
 
-  private paint(W: number, below: number, scroll: number): void {
+  private paint(W: number, below: number, scroll: number, horizon: number): void {
     const { low, img } = this;
     if (low.width !== W) low.width = W;
     if (low.height !== 270 + below) low.height = 270 + below;
     const g = low.getContext("2d")!;
     g.imageSmoothingEnabled = false;
-    // Recadrage « cover » à échelle uniforme : jamais de déformation de l'image.
-    const s = Math.max(1, W / 480);
-    const sw = W / s;
-    const sh = 270 / s;
-    const maxSx = 480 - sw;
-    const shift = Math.max(-maxSx / 2, Math.min(maxSx / 2, Math.round(scroll * 0.5)));
-    const sx = maxSx / 2 + shift;
-    const sy = 270 - sh;
-    g.drawImage(img, sx, sy, sw, sh, 0, 0, W, 270);
-    // Sous le bord du dessin, le premier plan se reflète verticalement : aucun vide, quel que soit l'écran.
-    for (let y = 0; y < below; y++) g.drawImage(img, sx, 269 - y, sw, 1, 0, 270 + y, W, 1);
+    const strip = (sy: number, sh: number, dy: number, factor: number) => {
+      let sx = (((Math.round(scroll * factor) + 240 - W / 2) % 960) + 960) % 960;
+      for (let x = 0; x < W; ) {
+        const n = Math.min(W - x, 960 - sx);
+        g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
+        x += n;
+        sx = 0;
+      }
+    };
+    const speed = (y: number) => 0.09 + (Math.max(0, y - horizon) / (270 - horizon)) * 0.46;
+    strip(0, horizon, 0, 0.09);
+    for (let y = horizon; y < 270; y += 2) strip(y, Math.min(2, 270 - y), y, speed(y));
+    // Sous le bord du dessin, le premier plan se reflète : aucun vide, quel que soit l'écran.
+    for (let y = 0; y < below; y++) strip(269 - y, 1, 270 + y, speed(269));
   }
 }
