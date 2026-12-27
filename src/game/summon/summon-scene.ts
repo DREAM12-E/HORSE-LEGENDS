@@ -4,6 +4,7 @@
  * Dans le monde de Noël, une boîte cadeau en forme de cheval remplace le portail
  * et un cheval XMAS se révèle entre guirlandes lumineuses et sapins enneigés.
  */
+import { asset } from "../assets";
 import { audio } from "../audio";
 import { drawShadow, loadBackdrop } from "../battle/renderer";
 import { watchView, type Backdrop, type View } from "../view";
@@ -105,6 +106,8 @@ export class SummonScene {
   private world = "";
   /** Mode événement : la boîte cadeau de Noël remplace l'arche de pierre. */
   private noel = false;
+  private giftSprite: HTMLImageElement | null = null;
+  private giftSpriteFailed = false;
   private idle: Rgb = IDLE;
   /** Marges du calque basse définition, pour les écrans très hauts ou très larges. */
   private px = 0;
@@ -159,7 +162,22 @@ export class SummonScene {
   /** Bascule entre l'arche de pierre et la boîte cadeau de Noël. */
   setNoel(on: boolean): void {
     this.noel = on;
+    if (on) this.ensureGiftSprite();
     if (this.mode === "idle") this.goal = this.idle;
+  }
+
+  /** Sprite du cadeau-cheval de Noël, chargé une seule fois puis réutilisé. */
+  private ensureGiftSprite(): HTMLImageElement | null {
+    if (this.giftSpriteFailed) return null;
+    if (!this.giftSprite) {
+      const img = new Image();
+      img.onerror = () => {
+        this.giftSpriteFailed = true;
+      };
+      img.src = asset("/decor/cadeau-cheval-noel.png");
+      this.giftSprite = img;
+    }
+    return this.giftSprite.complete && this.giftSprite.naturalWidth > 0 ? this.giftSprite : null;
   }
 
   private setMode(mode: SummonMode): void {
@@ -401,27 +419,12 @@ export class SummonScene {
   }
 
   /**
-   * Boîte cadeau de Noël, en basse définition comme le portail. Le corps prend la
-   * couleur de rareté en cours (elle monte en charge jusqu'à tomber sur la rareté
-   * tirée) ; oreilles, crinière et museau sur le couvercle lui donnent légèrement
-   * la forme d'un cheval, avec un fer doré sur le devant.
+   * Sprite du cadeau-cheval de Noël fourni par l'éleveur, redressé en PNG transparent
+   * et dessiné en basse définition comme le portail. Le halo garde la couleur de la
+   * rareté en cours ; la boîte sautille pendant la charge et se soulève à l'ouverture.
    */
   private drawGiftBox(c: CanvasRenderingContext2D, open = 0): void {
     const t = this.color;
-    const dark: Rgb = [26, 10, 38];
-    const body = blend(t, dark, 0.34);
-    const lidCol = blend(t, dark, 0.2);
-    const edge = blend(t, dark, 0.58);
-    const ribbon = blend(t, [255, 255, 255], 0.62);
-    const bow = blend(t, [255, 255, 255], 0.82);
-    const gold: Rgb = [255, 209, 102];
-    const mane = blend(t, [30, 14, 26], 0.62);
-    const R = (x: number, y: number, w: number, h: number, col: Rgb, a = 1) => {
-      c.globalAlpha = a;
-      c.fillStyle = css(col);
-      c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
-      c.globalAlpha = 1;
-    };
     const charge = this.mode === "charge";
     const bob = this.mode === "idle" ? Math.round(Math.sin(this.clock * 2.2) * 2) : 0;
     const shakeX = charge ? Math.round(rnd(-1, 1) * Math.min(3, this.t * 1.6)) : 0;
@@ -438,66 +441,40 @@ export class SummonScene {
     c.ellipse(cx, bottom + 4, 92, 10, 0, 0, Math.PI * 2);
     c.fillStyle = css([8, 4, 20], 0.5);
     c.fill();
-    // Corps de la boîte.
-    const bodyX = cx - 62;
-    const bodyW = 124;
-    const bodyTop = bottom - 58;
-    R(bodyX, bodyTop, bodyW, bottom - bodyTop, body);
-    R(bodyX, bodyTop, bodyW, 5, blend(body, [255, 255, 255], 0.22));
-    R(bodyX, bottom - 7, bodyW, 7, edge);
-    R(bodyX + bodyW - 9, bodyTop, 9, bottom - bodyTop, edge, 0.55);
-    // Motif de flocons pâles.
-    for (let gy = bodyTop + 10; gy < bottom - 12; gy += 14)
-      for (let gx = bodyX + 10; gx < bodyX + bodyW - 12; gx += 16) {
-        if (hash(gx, gy) < 0.66) continue;
-        const s = hash(gy, gx) > 0.5 ? 3 : 2;
-        R(gx, gy, s, s, [255, 255, 255], 0.4);
-      }
-    // Fer à cheval doré sur le devant.
-    const hx = cx - 38;
-    const hy = bodyTop + 20;
-    R(hx, hy, 5, 16, gold);
-    R(hx + 16, hy, 5, 16, gold);
-    R(hx, hy + 14, 21, 5, gold);
-    R(hx + 3, hy + 19, 15, 4, gold);
-    // Ruban vertical et petite queue qui dépasse à gauche, sous le couvercle.
-    R(cx - 8, bodyTop, 16, bottom - bodyTop, ribbon);
-    R(cx - 8, bodyTop, 3, bottom - bodyTop, [255, 255, 255], 0.5);
-    R(bodyX - 7, bodyTop + 3, 7, 14, mane);
-    R(bodyX - 9, bodyTop + 12, 5, 12, mane);
-    // La lumière s'échappe quand le couvercle se soulève.
-    if (open > 0) R(bodyX + 4, bodyTop - 2, bodyW - 8, 4, [255, 255, 255], Math.min(1, open * 1.4));
-    // Couvercle : il sautille pendant la charge et se soulève à l'ouverture.
-    const rattle = charge ? Math.round(Math.abs(Math.sin(this.clock * 28)) * Math.min(4, this.t * 1.8)) : 0;
-    const lidW = 142;
-    const lidH = 24;
-    const lidX = cx - lidW / 2 + open * 18;
-    const lidY = bodyTop - lidH - rattle - open * 20;
-    R(lidX, lidY, lidW, lidH, lidCol);
-    R(lidX, lidY, lidW, 4, blend(lidCol, [255, 255, 255], 0.3));
-    R(lidX, lidY + lidH - 4, lidW, 4, edge);
-    R(lidX + lidW / 2 - 8, lidY, 16, lidH, ribbon);
-    // Oreilles, toupet de crinière, œil et museau : la tête du cheval à droite du couvercle.
-    const ex = lidX + lidW - 42;
-    R(ex + 3, lidY - 9, 6, 9, lidCol);
-    R(ex + 4, lidY - 13, 4, 4, lidCol);
-    R(ex + 19, lidY - 9, 6, 9, lidCol);
-    R(ex + 20, lidY - 13, 4, 4, lidCol);
-    R(ex + 9, lidY - 8, 13, 8, mane);
-    R(ex + 11, lidY - 11, 4, 3, mane);
-    R(ex + 29, lidY + 8, 14, 13, lidCol);
-    R(ex + 38, lidY + 15, 4, 4, edge);
-    R(ex + 23, lidY + 6, 4, 5, [18, 8, 26]);
-    // Nœud du ruban au centre du couvercle.
-    const bx = cx + open * 18;
-    const by = lidY - 8;
-    for (const lx of [bx - 14, bx + 14]) {
-      const widths = [6, 12, 17, 12, 6];
-      widths.forEach((w, i) => R(lx - w / 2, by + (i - 2) * 3, w, 3, i === 2 ? bow : blend(bow, t, 0.25)));
+
+    const sprite = this.ensureGiftSprite();
+    if (!sprite) {
+      // Repli le temps du chargement (ou si l'image manque) : une boîte simple en pixels.
+      const dark: Rgb = [26, 10, 38];
+      const R = (x: number, y: number, w: number, h: number, col: Rgb) => {
+        c.fillStyle = css(col);
+        c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      };
+      const bodyX = cx - 62;
+      const bodyTop = bottom - 58;
+      R(bodyX, bodyTop, 124, 58, blend(t, dark, 0.34));
+      R(cx - 71, bodyTop - 24, 142, 24, blend(t, dark, 0.2));
+      R(cx - 8, bodyTop - 24, 16, 82, blend(t, [255, 255, 255], 0.62));
+      R(cx - 14, bodyTop - 32, 28, 8, blend(t, [255, 255, 255], 0.82));
+      return;
     }
-    R(bx - 4, by - 3, 8, 8, ribbon);
-    R(bx - 9, by + 6, 4, 8, bow);
-    R(bx + 5, by + 6, 4, 8, bow);
+
+    const w = 204 + open * 6;
+    const h = (w * sprite.naturalHeight) / sprite.naturalWidth;
+    const rattle = charge ? Math.abs(Math.sin(this.clock * 28)) * Math.min(4, this.t * 1.8) : 0;
+    const lift = open * 10 + rattle;
+    c.save();
+    c.translate(cx, bottom - lift);
+    c.rotate((charge ? Math.sin(this.clock * 28) * 0.012 * Math.min(1, this.t) : 0) + open * 0.02);
+    c.drawImage(sprite, -w / 2, -h, w, h);
+    c.restore();
+    // La lumière s'échappe à la couture du couvercle quand la boîte s'ouvre.
+    if (open > 0) {
+      c.globalAlpha = Math.min(0.85, open);
+      c.fillStyle = css(blend(t, [255, 255, 255], 0.55));
+      c.fillRect(cx - 62, bottom - 62 - lift, 124, 3);
+      c.globalAlpha = 1;
+    }
   }
 
   /** Sapin de Noël en pixels : couches vertes enneigées, boules et étoile au sommet. */
