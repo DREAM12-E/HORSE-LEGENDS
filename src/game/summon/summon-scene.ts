@@ -688,23 +688,45 @@ export class SummonScene {
       const dw = (dh * t.img.naturalWidth) / t.img.naturalHeight;
       c.drawImage(t.img, t.cx - dw / 2, t.by - dh, dw, dh);
     }
-    // Guirlande qui descend du haut et s'allume.
+    // Guirlande du haut, plus petite, qui descend et s'allume.
     const gf = ease((p - 0.04) * 1.7);
     if (gf > 0.01) {
-      const gw = 540;
+      const gw = 440;
       const gh = (gw * art.garland.naturalHeight) / art.garland.naturalWidth;
       const gy = -8 - gh + gh * gf;
       c.save();
       c.globalAlpha = Math.min(1, gf * 1.6);
-      c.drawImage(art.garland, -30, gy, gw, gh);
+      c.drawImage(art.garland, 20, gy, gw, gh);
       if (gf >= 1) {
         // Halo doux qui respire une fois la guirlande en place.
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
-        c.drawImage(art.garland, -30, gy, gw, gh);
+        c.drawImage(art.garland, 20, gy, gw, gh);
       }
       c.restore();
     }
+    // Guirlandes latérales, en parallèle le long des deux bords : même dessin
+    // tourné d'un quart de tour (ampoules vers l'intérieur), qui glissent en place.
+    const sideGarland = (sign: -1 | 1, delay: number) => {
+      const f = ease((p - delay) * 1.7);
+      if (f <= 0.01) return;
+      const len = 240;
+      const thick = (len * art.garland.naturalHeight) / art.garland.naturalWidth;
+      const cx = (sign < 0 ? 13 : 467) + sign * (1 - f) * 46;
+      c.save();
+      c.globalAlpha = Math.min(1, f * 1.6);
+      c.translate(cx, 152);
+      c.rotate(sign < 0 ? -Math.PI / 2 : Math.PI / 2);
+      c.drawImage(art.garland, -len / 2, -thick / 2, len, thick);
+      if (f >= 1) {
+        c.globalCompositeOperation = "lighter";
+        c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
+        c.drawImage(art.garland, -len / 2, -thick / 2, len, thick);
+      }
+      c.restore();
+    };
+    sideGarland(-1, 0.18);
+    sideGarland(1, 0.26);
     c.imageSmoothingEnabled = false;
   }
 
