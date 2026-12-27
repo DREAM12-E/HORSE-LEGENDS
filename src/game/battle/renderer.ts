@@ -27,28 +27,22 @@ interface FloatText {
 }
 
 /**
- * Décor en panorama pour un défilement infini. Le panorama garde la résolution
- * native de l'image du monde (480x270 en général, 960x540 pour le monde de Noël,
- * affiché sans pixelisation excessive).
- * Les mondes classiques sont doublés en miroir (sans couture) ; le monde de Noël
- * ne l'est pas : son image large défile telle quelle, dans le même sens — sinon
- * le cadrage ne montrerait qu'un seul côté de l'image, deux fois.
+ * Décor doublé en miroir : permet un défilement infini sans couture visible.
+ * Le panorama garde la résolution native de l'image du monde (480x270 en général,
+ * 960x540 pour le monde de Noël, affiché sans pixelisation excessive).
  */
 export async function loadBackdrop(name: string): Promise<Backdrop> {
   const img = new Image();
   img.src = asset(`/backgrounds/${name}.png`);
   await img.decode();
-  const single = name === "noel";
   const c = document.createElement("canvas");
-  c.width = single ? img.width : img.width * 2;
+  c.width = img.width * 2;
   c.height = img.height;
   const g = c.getContext("2d")!;
   g.drawImage(img, 0, 0);
-  if (!single) {
-    g.translate(img.width * 2, 0);
-    g.scale(-1, 1);
-    g.drawImage(img, 0, 0);
-  }
+  g.translate(img.width * 2, 0);
+  g.scale(-1, 1);
+  g.drawImage(img, 0, 0);
   return new Backdrop(c);
 }
 
