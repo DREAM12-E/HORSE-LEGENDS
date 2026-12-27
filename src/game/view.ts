@@ -71,9 +71,10 @@ export function watchView(canvas: HTMLCanvasElement, framing: Framing, onView: (
 export const floorOf = (floor: number, v: View): number => 540 - (540 - floor) * v.r;
 
 /**
- * Décor d'une région : défilement en perspective sur l'image unique du monde
- * (répétée dans le même sens sur les côtés, aucun double panoramique en miroir),
- * avec un miroir parallèle du premier plan sous le bord inférieur du dessin.
+ * Décor d'une région : défilement en perspective sur l'image unique du monde,
+ * prolongée en miroir aux coutures latérales (le bout répété à droite est
+ * inversé, la jonction est invisible), avec un miroir parallèle du premier
+ * plan sous le bord inférieur du dessin.
  */
 export class Backdrop {
   private readonly low = document.createElement("canvas");
@@ -106,18 +107,34 @@ export class Backdrop {
     if (low.height !== IH + below) low.height = IH + below;
     const g = low.getContext("2d")!;
     g.imageSmoothingEnabled = false;
-    // Image unique répétée dans le même sens pour le défilement (pas de double
-    // panoramique en miroir) : fenêtre ancrée à gauche quand l'image couvre toute
-    // la largeur, centrée quand l'écran est plus étroit que l'image (portrait).
+    // Image unique pour le défilement, prolongée en miroir aux coutures (le bout
+    // répété au-delà du bord droit est inversé : la jonction est invisible) :
+    // fenêtre ancrée à gauche quand l'image couvre toute la largeur, centrée
+    // quand l'écran est plus étroit que l'image (portrait).
     const PW = img.width;
+    const period = PW * 2;
     const base = W >= PW ? 0 : (PW - W) / 2;
     const strip = (sy: number, sh: number, dy: number, factor: number) => {
-      let sx = (((Math.round(scroll * factor * s) + base) % PW) + PW) % PW;
+      let sx = (((Math.round(scroll * factor * s) + base) % period) + period) % period;
       for (let x = 0; x < W; ) {
-        const n = Math.min(W - x, PW - sx);
-        g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
-        x += n;
-        sx = 0;
+        if (sx < PW) {
+          const n = Math.min(W - x, PW - sx);
+          g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
+          x += n;
+          sx += n;
+        } else {
+          // Segment inversé : la source se lit de droite à gauche.
+          const n = Math.min(W - x, period - sx);
+          const srcX = period - sx - n;
+          g.save();
+          g.translate(x + n, 0);
+          g.scale(-1, 1);
+          g.drawImage(img, srcX, sy, n, sh, 0, dy, n, sh);
+          g.restore();
+          x += n;
+          sx += n;
+        }
+        if (sx >= period) sx -= period;
       }
     };
     const hz = Math.min(horizon, IH);
