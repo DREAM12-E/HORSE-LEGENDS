@@ -36,6 +36,32 @@ const hash = (x: number, y: number) => {
   return s - Math.floor(s);
 };
 
+function hueDeg(r: number, g: number, b: number): number {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  let h = max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+function saturation01(r: number, g: number, b: number): number {
+  const max = Math.max(r, g, b);
+  const d = (max - Math.min(r, g, b)) / 255;
+  if (!d) return 0;
+  const l = (max + Math.min(r, g, b)) / 510;
+  return d / (1 - Math.abs(2 * l - 1));
+}
+
+function rgbFromHsl(h: number, s01: number, l01: number): Rgb {
+  const c = (1 - Math.abs(2 * l01 - 1)) * s01;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l01 - c / 2;
+  const seg = Math.floor(h / 60) % 6;
+  const rgb = seg === 0 ? [c, x, 0] : seg === 1 ? [x, c, 0] : seg === 2 ? [0, c, x] : seg === 3 ? [0, x, c] : seg === 4 ? [x, 0, c] : [c, 0, x];
+  return [Math.round((rgb[0] + m) * 255), Math.round((rgb[1] + m) * 255), Math.round((rgb[2] + m) * 255)];
+}
+
 /** Arche de pierre gravée ; les runes sont rendues à part pour être teintées. */
 function buildArch(): { stone: HTMLCanvasElement; runes: HTMLCanvasElement } {
   const make = () => Object.assign(document.createElement("canvas"), { width: 480, height: 270 });
@@ -108,6 +134,9 @@ export class SummonScene {
   private noel = false;
   private giftSprite: HTMLImageElement | null = null;
   private giftSpriteFailed = false;
+  private giftTint: HTMLCanvasElement | null = null;
+  private giftTintBase: Uint8ClampedArray | null = null;
+  private giftTintKey = "";
   private idle: Rgb = IDLE;
   /** Marges du calque basse définition, pour les écrans très hauts ou très larges. */
   private px = 0;
@@ -178,6 +207,57 @@ export class SummonScene {
       this.giftSprite = img;
     }
     return this.giftSprite.complete && this.giftSprite.naturalWidth > 0 ? this.giftSprite : null;
+  }
+
+  /**
+   * Le même sprite, reteinté dans la couleur de rareté en cours : la teinte du
+   * cadeau change vraiment pendant le défilement, en gardant ses ombres, son ruban
+   * clair, ses blancs et le fer doré. Recalcul seulement quand la couleur bouge.
+   */
+  private giftSpriteTinted(sprite: HTMLImageElement): HTMLCanvasElement | null {
+    try {
+      if (!this.giftTint || !this.giftTintBase) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = Math.round((256 * sprite.naturalHeight) / sprite.naturalWidth);
+        const g = c.getContext("2d")!;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(sprite, 0, 0, c.width, c.height);
+        this.giftTintBase = new Uint8ClampedArray(g.getImageData(0, 0, c.width, c.height).data);
+        this.giftTint = c;
+        this.giftTintKey = "";
+      }
+      const key = this.color.map((v) => Math.round(v)).join(",");
+      if (key === this.giftTintKey) return this.giftTint;
+      const c = this.giftTint;
+      const g = c.getContext("2d")!;
+      const img = g.createImageData(c.width, c.height);
+      img.data.set(this.giftTintBase);
+      const d = img.data;
+      const hue = hueDeg(this.color[0], this.color[1], this.color[2]);
+      const satScale = 0.45 + 0.55 * saturation01(this.color[0], this.color[1], this.color[2]);
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        const r = d[i];
+        const gr = d[i + 1];
+        const b = d[i + 2];
+        // Le fer à cheval doré garde sa couleur dans toutes les raretés.
+        if (r > 175 && gr > 125 && b < 120 && r > gr && gr > b) continue;
+        const max = Math.max(r, gr, b);
+        const min = Math.min(r, gr, b);
+        if (max - min < 16) continue; // noirs, blancs et gris intacts
+        const ns = Math.min(1, saturation01(r, gr, b) * satScale);
+        const [nr, ng, nb] = rgbFromHsl(hue, ns, (max + min) / 510);
+        d[i] = nr;
+        d[i + 1] = ng;
+        d[i + 2] = nb;
+      }
+      g.putImageData(img, 0, 0);
+      this.giftTintKey = key;
+      return c;
+    } catch {
+      return null;
+    }
   }
 
   private setMode(mode: SummonMode): void {
@@ -459,14 +539,18 @@ export class SummonScene {
       return;
     }
 
+    const tinted = this.giftSpriteTinted(sprite);
+    const shown = tinted ?? sprite;
+    const iw = tinted ? tinted.width : sprite.naturalWidth;
+    const ih = tinted ? tinted.height : sprite.naturalHeight;
     const w = 204 + open * 6;
-    const h = (w * sprite.naturalHeight) / sprite.naturalWidth;
+    const h = (w * ih) / iw;
     const rattle = charge ? Math.abs(Math.sin(this.clock * 28)) * Math.min(4, this.t * 1.8) : 0;
     const lift = open * 10 + rattle;
     c.save();
     c.translate(cx, bottom - lift);
     c.rotate((charge ? Math.sin(this.clock * 28) * 0.012 * Math.min(1, this.t) : 0) + open * 0.02);
-    c.drawImage(sprite, -w / 2, -h, w, h);
+    c.drawImage(shown, -w / 2, -h, w, h);
     c.restore();
     // La lumière s'échappe à la couture du couvercle quand la boîte s'ouvre.
     if (open > 0) {
