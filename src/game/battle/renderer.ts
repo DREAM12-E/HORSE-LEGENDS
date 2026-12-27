@@ -26,18 +26,19 @@ interface FloatText {
   life: number;
 }
 
-/** Décor doublé en miroir : permet un défilement infini sans couture visible. */
+/**
+ * Décor en image unique (480x270), sans double panoramique : le défilement la
+ * répète dans le même sens. Seul le bas de l'écran reçoit un miroir parallèle
+ * (le premier plan se reflète sous le bord du dessin, dans Backdrop).
+ */
 export async function loadBackdrop(name: string): Promise<Backdrop> {
   const img = new Image();
   img.src = asset(`/backgrounds/${name}.png`);
   await img.decode();
   const c = document.createElement("canvas");
-  c.width = 960;
-  c.height = 270;
+  c.width = img.width;
+  c.height = img.height;
   const g = c.getContext("2d")!;
-  g.drawImage(img, 0, 0);
-  g.translate(960, 0);
-  g.scale(-1, 1);
   g.drawImage(img, 0, 0);
   return new Backdrop(c);
 }

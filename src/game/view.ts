@@ -70,7 +70,11 @@ export function watchView(canvas: HTMLCanvasElement, framing: Framing, onView: (
 /** Hauteur du sol d'une région (unités du décor) reportée dans le cadrage courant. */
 export const floorOf = (floor: number, v: View): number => 540 - (540 - floor) * v.r;
 
-/** Décor d'une région : défilement en perspective, prolongé à l'infini sur les côtés et sous le sol. */
+/**
+ * Décor d'une région : défilement en perspective sur l'image unique du monde
+ * (répétée dans le même sens sur les côtés, aucun double panoramique en miroir),
+ * avec un miroir parallèle du premier plan sous le bord inférieur du dessin.
+ */
 export class Backdrop {
   private readonly low = document.createElement("canvas");
   private key = "";
@@ -96,10 +100,15 @@ export class Backdrop {
     if (low.height !== 270 + below) low.height = 270 + below;
     const g = low.getContext("2d")!;
     g.imageSmoothingEnabled = false;
+    // Image unique répétée dans le même sens pour le défilement (pas de double
+    // panoramique en miroir) : fenêtre ancrée à gauche quand l'image couvre toute
+    // la largeur, centrée quand l'écran est plus étroit que l'image (portrait).
+    const PW = img.width;
+    const base = W >= PW ? 0 : (PW - W) / 2;
     const strip = (sy: number, sh: number, dy: number, factor: number) => {
-      let sx = (((Math.round(scroll * factor) + 240 - W / 2) % 960) + 960) % 960;
+      let sx = (((Math.round(scroll * factor) + base) % PW) + PW) % PW;
       for (let x = 0; x < W; ) {
-        const n = Math.min(W - x, 960 - sx);
+        const n = Math.min(W - x, PW - sx);
         g.drawImage(img, sx, sy, n, sh, x, dy, n, sh);
         x += n;
         sx = 0;
