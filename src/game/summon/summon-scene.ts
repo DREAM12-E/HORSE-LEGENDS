@@ -688,9 +688,9 @@ export class SummonScene {
       c.drawImage(t.img, t.cx - dw / 2, t.by - dh, dw, dh);
     }
     // Une seule guirlande en trois morceaux attachés, tous au même niveau :
-    // le centre dans le sens normal (l'arc pend, ampoules vers le bas) et les
-    // côtés inversés (retournés haut-bas, ampoules vers le haut) — les
-    // extrémités se rejoignent bout à bout et le fil forme une seule vague.
+    // le centre dans le sens normal et les côtés inversés en miroir
+    // (retournés gauche-droite) — les ampoules pendent toutes vers le bas et
+    // les extrémités se rejoignent bout à bout, bord à bord.
     const gf = ease((p - 0.04) * 1.7);
     if (gf > 0.01) {
       const natW = art.garland.naturalWidth;
@@ -712,11 +712,11 @@ export class SummonScene {
       const drawPiece = (w: number, inv: boolean) => {
         const h = (w * natH) / natW;
         const x = cursor - edgeL * w;
-        const y = inv ? lineY + yOff - (1 - hook) * h : lineY + yOff - hook * h;
+        const y = lineY + yOff - hook * h;
         c.save();
         if (inv) {
           c.translate(x + w / 2, y + h / 2);
-          c.scale(1, -1);
+          c.scale(-1, 1);
           c.drawImage(art.garland, -w / 2, -h / 2, w, h);
         } else {
           c.drawImage(art.garland, x, y, w, h);
