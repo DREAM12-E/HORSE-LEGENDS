@@ -2,7 +2,7 @@
 import { ROLE, RARITY, STAT_KEYS, type Rarity, type StatKey, type Stats } from "../data/core";
 import { GEAR_RARITIES, SLOT, type GearRarity, type RelicKey, type Reward, type Slot } from "../data/economy";
 import { HORSE, type HorseDef, type SkillDef } from "../data/horses";
-import { SYNERGIES, TALENT_SLOTS, synergyBonus, synergyStates, talentMods, type RunSpec, type SynergyBonus, type TalentKey } from "../data/mechanics";
+import { TALENT_SLOTS, synergyBonus, synergyStates, talentMods, type RunSpec, type SynergyBonus, type TalentKey } from "../data/mechanics";
 
 export interface OwnedHorse {
   key: string;

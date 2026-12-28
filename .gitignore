@@ -5,3 +5,6 @@ node_modules/
 next-env.d.ts
 # Apercus generes a la racine (planches, zooms, cycles) : jamais dans le depot
 /*.png
+# Aperçus générés dans scripts/art : jamais dans le dépôt
+/scripts/art/apercu-*.png
+/scripts/art/*-apercu.png

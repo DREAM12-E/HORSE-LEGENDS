@@ -661,7 +661,6 @@ export class SummonScene {
       c.globalAlpha = 1;
     };
     const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-    const groundY = 206;
     // Les éléments détourés sont réduits en douceur (pas d'échantillonnage qui
     // briserait le fil de la guirlande ni les bords des sapins).
     c.imageSmoothingEnabled = true;

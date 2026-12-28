@@ -6,7 +6,7 @@ Le halo blanc d'origine est conservé en alpha faible, il reste discret sur les 
 """
 from PIL import Image, ImageFilter
 
-SRC = "/tmp/arena-coding-uploads/Guirlande lumineuse pixel art de Noël.png"
+SRC = "scripts/art/guirlande-source.png"
 OUT_FIL = "public/decor/guirlande-fil.png"
 OUT_AMP = "public/decor/guirlande-ampoules.png"
 
