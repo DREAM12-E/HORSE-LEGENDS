@@ -12,7 +12,7 @@ import { BOSS_DIFFICULTY, buildRun, recommendedFor, xmasTicketsFor, type GameMod
 import { ENEMY, REGION, REGIONS, STAGES_PER_REGION } from "@/game/data/world";
 import {
   FUSION_COST, IDLE_CAP_HOURS, MAX_STARS, PITY, SKILL_MAX, SUMMON_COST, evolveCost, gearBonus, gearCost, gearValue, idleRate, isMaxLevel, levelCap, passiveValue,
-  playerXpToNext, rollRarity, runRewards, skillCost, talentsOf, trainCost, xpToNext, type OwnedGear,
+  rollRarity, runRewards, skillCost, talentsOf, trainCost, xpToNext, type OwnedGear,
 } from "@/game/logic/progression";
 import {
   clearedCount, frontier, isUnlocked, metricValue, progressKey, today, type BattleOutcome, type GrantedReward, type PlayerSnapshot, type SummonResult,

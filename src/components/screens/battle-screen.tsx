@@ -17,7 +17,7 @@ import { ALL_ANIMS, loadAll } from "@/game/sprites/bank";
 import { RewardTile } from "../shell";
 import { HorseName, isFestiveHorse } from "../horse-name";
 import { Portrait, Sprite, onTick } from "../sprites";
-import { Bar, Button, Icon, Modal, RarityTag, Stars, cx, nf } from "../ui/kit";
+import { Bar, Button, Icon, Modal, RarityTag, cx, nf } from "../ui/kit";
 
 interface AllyHud {
   id: number;

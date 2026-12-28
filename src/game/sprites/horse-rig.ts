@@ -200,7 +200,7 @@ export interface HorsePuppet {
 const legList = (rig: HorseRig): LegJoints[] => [rig.hindNear, rig.hindFar, rig.foreNear, rig.foreFar];
 
 /** Masque de la crinière et de la queue, utilisé pour les recolorations d'évolution. */
-export function hairMask(img: PixelImage, sheet: "a" | "b"): (x: number, y: number) => number {
+export function hairMask(_img: PixelImage, sheet: "a" | "b"): (x: number, y: number) => number {
   const rig = sheet === "a" ? RIG_A : RIG_B;
   const [wx, wy] = rig.withers;
   const [px, py] = rig.poll;
