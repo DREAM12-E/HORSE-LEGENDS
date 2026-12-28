@@ -687,44 +687,55 @@ export class SummonScene {
       const dw = (dh * t.img.naturalWidth) / t.img.naturalHeight;
       c.drawImage(t.img, t.cx - dw / 2, t.by - dh, dw, dh);
     }
-    // Guirlande du haut, plus petite, qui descend et s'allume.
+    // Une seule guirlande en trois morceaux attachés, tous au même niveau :
+    // le centre dans le sens normal (l'arc pend, ampoules vers le bas) et les
+    // côtés inversés (retournés haut-bas, ampoules vers le haut) — les
+    // extrémités se rejoignent bout à bout et le fil forme une seule vague.
     const gf = ease((p - 0.04) * 1.7);
     if (gf > 0.01) {
-      const gw = 440;
-      const gh = (gw * art.garland.naturalHeight) / art.garland.naturalWidth;
-      const gy = -8 - gh + gh * gf;
+      const natW = art.garland.naturalWidth;
+      const natH = art.garland.naturalHeight;
+      const hook = 0.1; // hauteur des attaches du fil dans l'image source
+      const edgeL = 66 / 1100; // marge transparente avant la première ampoule
+      const effW = 960 / 1100; // largeur utile, d'une attaches à l'autre
+      const lineY = 20; // même niveau pour toutes les attaches
+      const overlap = 5; // léger recouvrement aux jonctions pour bien les fermer
+      const yOff = -16 * (1 - gf);
+      const pieces = [
+        { w: 160, inv: true },
+        { w: 220, inv: false },
+        { w: 160, inv: true },
+      ];
+      const totalSpan = pieces.reduce((a, pc) => a + effW * pc.w, 0) - overlap * (pieces.length - 1);
+      const startX = (480 - totalSpan) / 2;
+      let cursor = startX;
+      const drawPiece = (w: number, inv: boolean) => {
+        const h = (w * natH) / natW;
+        const x = cursor - edgeL * w;
+        const y = inv ? lineY + yOff - (1 - hook) * h : lineY + yOff - hook * h;
+        c.save();
+        if (inv) {
+          c.translate(x + w / 2, y + h / 2);
+          c.scale(1, -1);
+          c.drawImage(art.garland, -w / 2, -h / 2, w, h);
+        } else {
+          c.drawImage(art.garland, x, y, w, h);
+        }
+        c.restore();
+        cursor += effW * w - overlap;
+      };
       c.save();
       c.globalAlpha = Math.min(1, gf * 1.6);
-      c.drawImage(art.garland, 20, gy, gw, gh);
+      for (const pc of pieces) drawPiece(pc.w, pc.inv);
       if (gf >= 1) {
         // Halo doux qui respire une fois la guirlande en place.
         c.globalCompositeOperation = "lighter";
         c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
-        c.drawImage(art.garland, 20, gy, gw, gh);
+        cursor = startX;
+        for (const pc of pieces) drawPiece(pc.w, pc.inv);
       }
       c.restore();
     }
-    // Guirlandes latérales, toujours bien horizontales : deux petits segments
-    // qui glissent depuis les bords, un à gauche et un à droite, sous la première.
-    const sideGarland = (x: number, delay: number) => {
-      const f = ease((p - delay) * 1.7);
-      if (f <= 0.01) return;
-      const w = 200;
-      const h = (w * art.garland.naturalHeight) / art.garland.naturalWidth;
-      const gx = x + (x < 240 ? -1 : 1) * (1 - f) * 130;
-      const gy = 54 - h + h * f;
-      c.save();
-      c.globalAlpha = Math.min(1, f * 1.6);
-      c.drawImage(art.garland, gx, gy, w, h);
-      if (f >= 1) {
-        c.globalCompositeOperation = "lighter";
-        c.globalAlpha = 0.08 + 0.05 * Math.sin(this.clock * 3);
-        c.drawImage(art.garland, gx, gy, w, h);
-      }
-      c.restore();
-    };
-    sideGarland(4, 0.16);
-    sideGarland(276, 0.24);
     c.imageSmoothingEnabled = false;
   }
 
